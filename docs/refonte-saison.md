@@ -27,7 +27,7 @@ Le Rogue de Faille copie un Rogue de Cap 82-0 qui n'existe plus : la Boîte, les
 
 **Le match à cartes.** Un gros match (le rival, une affiche, une élite avec son enjeu, chaque partie de séries, du MSI et du Mondial) s'arrête quatre fois. Quatre cartes en main au départ, deux pigées à chaque arrêt, sept au plus. Une carte coûte des appels, passe par les canaux du moteur le temps qu'elle dit, et pèse la moitié de plus si un joueur de ton cinq porte son badge (★). L'adversaire annonce son intention ; la carte qui la contre lui en enlève les trois quarts. La partie avant l'arrêt ne change jamais : chaque tour du moteur a son dé.
 
-**Sur la Faille.** Un mode à part : la partie en temps réel, vue d'en haut, dix champions menés par l'ordinateur. Tu donnes des ordres (à l'équipe ou à un joueur) ; ils les suivent selon ce qu'ils voient : un joueur presque mort recule quand même.
+**Sur la Faille.** Un mode à part : la partie en temps réel, vue d'en haut, dix champions menés par l'ordinateur. Au téléphone, la carte se regarde de près et suit l'action, une petite carte montre tout ; un combat ralentit le temps ; un adjoint propose deux coups (`idees`). Tu donnes des ordres (à l'équipe ou à un joueur) ; ils les suivent selon ce qu'ils voient : un joueur presque mort recule quand même.
 
 ## 3. Ce qui part
 

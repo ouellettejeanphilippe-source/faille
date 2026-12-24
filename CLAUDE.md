@@ -163,6 +163,8 @@ D'ici là, elle dit le code d'aujourd'hui et se respecte.
 **Sur la Faille**
 - La même graine et les mêmes ordres redonnent la même partie ; à égalité, ni le bleu ni le rouge n'a l'avantage ; elle finit — `check_coach`.
 - On mène à moitié : un ordre coûte de la voix, arrive avec un délai, et un joueur presque mort rentre quand même ; un coach qui parle bat un cinq laissé à lui-même — `check_coach`.
+- L'écran ne ment pas : un ordre accepté se fait (envoyés au dragon avant qu'il arrive, ils y sont), un ordre impossible se dit et ne coûte rien ; toucher les coups de l'adjoint bat un cinq laissé à lui-même — `check_coach`.
+- La carte se lit : un champion fait 34 px à l'écran, au téléphone comme à l'ordinateur ; un combat ralentit le temps.
 - Un joueur ne sait que ce que son équipe voit ; le coach d'en face paie sa voix comme toi.
 
 **Le méta et le direct (jalon 6)**

@@ -384,8 +384,21 @@ async function faille() {
   await page.clock.runFor(4000);
   etape('la partie est partie, tes cinq sous la main', (await compte(page, '#fa-cinq [data-fa-role]')) === 5 && /[1-9]/.test(await texte(page, '#fa-temps')), await texte(page, '#fa-temps'));
   await propre('Sur la Faille');
-  await page.click('#fa-cinq [data-fa-role="milieu"]');
+  const carte = await page.$eval('#fa-carte', e => [e.clientWidth, e.clientHeight]);
+  etape('la carte prend sa place', carte[0] >= 360 && carte[1] >= 300, carte.join(' × '));
   const pips = () => page.$eval('#fa-voix', e => e.innerHTML), plein = await pips();
+  const b = await (await page.$('#fa-carte')).boundingBox(), vue = async () => (await page.screenshot({ clip: { x: b.x, y: b.y + 130, width: 240, height: 200 } })).toString('base64');
+  await page.click('#fa-pause');
+  await page.clock.runFor(300);
+  const avant = await vue();
+  await page.mouse.move(b.x + 250, b.y + 300); await page.mouse.down(); await page.mouse.move(b.x + 90, b.y + 220, { steps: 4 }); await page.mouse.up();
+  await page.clock.runFor(300);
+  const glissee = await vue();
+  await page.mouse.click(b.x + b.width - 30, b.y + 25);
+  await page.clock.runFor(300);
+  etape('glisser la carte ou toucher la petite montre ailleurs, sans donner d\'ordre', avant !== glissee && glissee !== (await vue()) && (await pips()) === plein);
+  await page.click('#fa-pause');
+  await page.click('#fa-cinq [data-fa-role="milieu"]');
   await page.click('#fa-carte', { position: { x: 180, y: 180 } });
   await page.clock.runFor(300);
   etape('un ordre coûte de la voix', (await pips()) !== plein);
@@ -395,12 +408,15 @@ async function faille() {
   await page.clock.runFor(3000);
   etape('la pause arrête la partie', (await texte(page, '#fa-temps')) === arret, arret);
   await page.click('#fa-pause');
-  for (let k = 0; k < 3; k++) await page.click('#fa-vite');
+  for (let k = 0; k < 2; k++) await page.click('#fa-vite');
+  let idees = 0;
   for (let k = 0; k < 160 && !(await page.$('#fa-fini')); k++) {
     await page.clock.runFor(6000);
+    if (await page.click('#fa-idees button', { timeout: 300 }).then(() => true, () => false)) idees++;
     if (k % 4 === 0) await page.click('#coach [data-fa-ordre]:not([disabled])', { timeout: 300 }).catch(() => {});
   }
   etape('la partie va jusqu\'à sa fin', await page.$('#fa-fini'), (await texte(page, '#coach')).slice(0, 90));
+  etape('l\'adjoint propose des coups, et ils se touchent', idees > 3, `${idees} suivis`);
   await propre('Sur la Faille, la fin');
 }
 
