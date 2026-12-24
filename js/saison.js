@@ -469,10 +469,12 @@ const piger = (M, n) => { while (n-- > 0 && M.pioche.length && M.main.length < M
 function conclure(R) {
   const C = competDe(R), s = taSerieDe(R), sorte = sorteDe(R), adv = adversaireDe(R), k = s.parties.length;
   if (R.T) jouerTournoi(R.T); else if (R.L.series) jouerRonde(R.L, 0); else jouerJournee(R.L);
+  // De quoi rejouer ce gros match (`causesDesCartes`) : les deux équipes telles qu'elles étaient ce soir-là, et tes cartes.
+  const revoir = R.match && { graine: C.graine, moteur: C.moteur, equipes: C.equipes.map(e => ({ ...e })), s, k, tours: R.match.tours, contexte: R.match.contexte };
   R.match = null;
   const p = s.parties[k], f = p.feuille, x = p.bleu === 0 ? 0 : 1, gagne = f.gagnant === x;
   R.parties++;
-  R.dernier = { cle: s.cle, k, gagne, sorte, ou: R.etape, gain: 0, adv: adv.eq.nom };
+  R.dernier = { cle: s.cle, k, gagne, sorte, ou: R.etape, gain: 0, adv: adv.eq.nom, revoir };
   R.suite = gagne ? Math.max(1, R.suite + 1) : Math.min(-1, R.suite - 1);
   const avant = R.jetons;
   // La fraîcheur : jouer en coûte un cran, se reposer en rend deux ; dans une série, une partie sur deux.
@@ -507,6 +509,21 @@ function conclure(R) {
     if (!faireLeBilan(R)) return;
     R.file.push({ quoi: 'marche' }, { quoi: 'passage', vers: R.L.jour < R.L.journees.length ? 'quart' : 'series' });
   }
+}
+/**
+ * CE QUE TES CARTES ONT CHANGÉ dans ton dernier gros match (Cap 82-0, js/causes.js) : la même partie, le même dé, rejouée sans elles, puis
+ * sans chacune. Rend null si tu n'en as joué aucune, sinon { sans, decisives } : `sans`, aurais-tu gagné sans aucune ; `decisives`, les
+ * cartes qui, retirées seules, changent le vainqueur. Rien n'est estimé.
+ */
+export function causesDesCartes({ gagne, revoir: v }) {
+  const cles = v ? [...new Set(v.tours.flat())].filter(x => CARTES[x].effet) : [];
+  if (!cles.length) return null;
+  const sans = dehors => {
+    const appels = appelsDe(v.tours.map(t => t.filter(x => !dehors.includes(x))), v.contexte);
+    const { camps, f } = prochainePartie(v, { ...v.s, parties: v.s.parties.slice(0, v.k), appelsParPartie: { [v.k]: appels } });
+    return camps[f.gagnant] === 0;
+  };
+  return { sans: sans(cles), decisives: cles.filter(x => sans([x]) !== gagne) };
 }
 function raconter(R) {
   const F = { eff: R.eff, cinq: Object.values(cinqDe(R)), suite: R.suite, jetons: R.jetons };

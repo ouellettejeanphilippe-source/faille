@@ -152,6 +152,7 @@ D'ici là, elle dit le code d'aujourd'hui et se respecte.
 - Quatre quarts de neuf parties, trois demandes chacun ; deux manquées coûtent un ❤️ (la première année : 3 ❤️, une seule demande à tenir). Le printemps et le MSI perdus ne finissent rien ; le Mondial perdu ou manqué finit l'année.
 - L'habile gagne plus que le distrait, et jouer ses cartes gagne plus de gros matchs ; le Mondial se gagne rarement la première année — `check_saison`, `mesure_saison`.
 - Un gros match s'arrête à 0, 7, 14 et 24 minutes ; ce qui est joué avant un arrêt ne change jamais, quelle que soit la carte — `check_cartes`.
+- Ce que tes cartes ont changé à un gros match se rejoue pour vrai : la même partie, le même dé, sans elles ; jamais estimé — `check_saison`.
 - Une carte se paie en appels et reste sous la borne de son coût (9 points de victoire pour un appel, 14 pour deux, 19 pour trois) ; aucune n'est morte ; portée (★), elle vaut plus que nue ; chaque intention de l'adversaire coûte, et la contrer en rend — `check_cartes`.
 - Une pièce au sommet vaut entre 0,5 et 12 points de victoire ; les cinq plus fortes ensemble, moins de 32 — `check_cartes`.
 - Un pouvoir du coach lit ce qui est déjà joué au début d'une phase et la frappe par les canaux ; seul, il reste sous 1,5 victoire par split, joue dans 25 à 75 % des parties et se voit sur sa signature ; le coach entier reste sous 2,5. Un lien reste dans la borne de sa rareté — `check_pouvoirs`, MOTEUR.md § 11.

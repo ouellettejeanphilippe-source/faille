@@ -12,10 +12,11 @@
  *   node scripts/check_saison.mjs           (une demi-minute)
  */
 import { CASES_DU_BANC } from '../js/pieces.js';
-import { EFFECTIF, appliquerSaison, masseDe, nouvelleSaison, rejouerSaison, sauvegardeSaison, sceneDe } from '../js/saison.js';
+import { EFFECTIF, appliquerSaison, causesDesCartes, masseDe, nouvelleSaison, rejouerSaison, sauvegardeSaison, sceneDe } from '../js/saison.js';
 import { cleDe } from '../js/gestion.js';
+import { appelsDe } from '../js/cartes.js';
 import { contratDe, refDe } from '../js/partie.js';
-import { classement } from '../js/sim.js';
+import { classement, prochainePartie } from '../js/sim.js';
 import { lireMonde } from './lib/monde.mjs';
 import { jouerUneAnnee } from './lib/robot.mjs';
 import { borne, exiger, informer, verdict } from './verdict.mjs';
@@ -67,6 +68,26 @@ for (const [quoi, nom] of [['plafond', 'le plafond tient après chaque geste'], 
     try { contratDe(ctx, refDe(cle)); } catch { perdus.push(cle); }
   }
   exiger('chaque joueur se retrouve par sa clé', !perdus.length, perdus.slice(0, 4).join(', ') || `${n} joueurs`);
+}
+
+/* CE QUE TES CARTES ONT CHANGÉ : la partie rejouée avec ses cartes est la même, à la feuille près ; ce que l'écran en dit se retrouve. */
+{
+  const ecarts = [];
+  let vus = 0, changes = 0, vu = null;
+  for (const g of [41, 42, 43]) jouerUneAnnee(g, monde, 'malin', {}, x => {
+    const D = x.dernier;
+    if (!D || D === vu) return;
+    vu = D;
+    if (!D.sorte) { if (causesDesCartes(D)) ecarts.push('un soir sans carte a une cause'); return; }
+    const { s, k, tours, contexte } = D.revoir, rejouer = ts => prochainePartie(D.revoir, { ...s, parties: s.parties.slice(0, k), appelsParPartie: { [k]: appelsDe(ts, contexte) } });
+    vus++;
+    if (JSON.stringify(rejouer(tours).f) !== JSON.stringify(s.parties[k].feuille)) ecarts.push(`graine ${g}, ${D.cle} partie ${k + 1}`);
+    const c = causesDesCartes(D);
+    if (!c) return;
+    if (c.sans !== D.gagne) changes++;
+    for (const id of c.decisives) { const { camps, f } = rejouer(tours.map(t => t.filter(y => y !== id))); if ((camps[f.gagnant] === 0) === D.gagne) ecarts.push(`${id} ne décidait rien`); }
+  });
+  exiger('ce que tes cartes ont changé se rejoue pour vrai', vus > 0 && changes > 0 && !ecarts.length, ecarts.slice(0, 3).join(' · ') || `${vus} gros matchs, ${changes} changés par tes cartes`);
 }
 
 /* UN GESTE REFUSÉ ne change rien. */

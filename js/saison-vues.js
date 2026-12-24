@@ -17,7 +17,7 @@ import { PIECES, marcheDe, CASES_DU_BANC, PALIERS } from './pieces.js';
 import { CARTES, INTENTIONS, ARRETS, BUDGET, intentionA, porteurDe } from './cartes.js';
 import { HISTOIRES } from './histoires.js';
 import { COACHS, REGLES, LIENS, liensDe, pouvoirsOuverts } from './rogue.js';
-import { REGLE, EFFECTIF, competDe, adversaireDe, sorteDe, cinqDe, etatDeLaDemande, resteDe, masseDe, placesPour, signablesDe, mainDuMatch, appelsQuiRestent, aMonter, prixDeRelance, rangDuClub, qualifies, chanceContre } from './saison.js';
+import { REGLE, EFFECTIF, competDe, adversaireDe, sorteDe, cinqDe, etatDeLaDemande, resteDe, masseDe, placesPour, signablesDe, mainDuMatch, appelsQuiRestent, aMonter, prixDeRelance, rangDuClub, qualifies, chanceContre, causesDesCartes } from './saison.js';
 
 const rang = k => (k === 1 ? '1er' : `${k}e`);
 const s = n => (n > 1 ? 's' : '');
@@ -199,6 +199,15 @@ function leCinq(R) {
 }
 const chanceEnMots = p => (p > 0.72 ? 'Tu es largement favori' : p > 0.57 ? 'Tu es favori' : p > 0.43 ? 'Tout peut arriver' : p > 0.28 ? 'Ils sont favoris' : 'Personne ne te donne gagnant');
 
+/* Ce que tes cartes ont changé au dernier gros match : la même partie, rejouée sans elles. */
+function lesCauses(D) {
+  const x = (D.causes ??= causesDesCartes(D));
+  if (!x) return '';
+  const mots = x.decisives.map(id => `<li>${CARTES[id].ico} <b>${esc(CARTES[id].nom)}</b> ${D.gagne ? 'a fait la différence : sans elle, tu perdais' : 't\'a coûté la partie : sans elle, tu gagnais'}.</li>`).join('');
+  const tout = x.sans === D.gagne ? `Sans tes cartes, tu ${D.gagne ? 'gagnais' : 'perdais'} quand même.` : D.gagne ? 'Sans tes cartes, tu perdais.' : 'Sans tes cartes, tu gagnais.';
+  return `<div class="causes"><p>${tout}</p>${mots ? `<ul>${mots}</ul>` : ''}</div>`;
+}
+
 /** CE SOIR : la partie qui vient, le quart et ses demandes, ton cinq, hier. */
 export function vueSoir(R) {
   const { eq, s: serie, nous } = adversaireDe(R), sorte = sorteDe(R), L = R.L, Q = R.quart, C = competDe(R);
@@ -207,7 +216,7 @@ export function vueSoir(R) {
   const quand = R.T ? `${nomDeRonde(R.T, R.T.rondes.length - 1)} · partie ${serie.parties.length + 1} de ${serie.bo}` : L.series ? `Les séries · partie ${serie.parties.length + 1} de ${serie.bo}` : `Partie ${L.jour + 1}`;
   const D = R.dernier, une = saison && L.jour ? laUne(L) : null;
   const hier = D && D.ou === R.etape && serieDe(C, D.cle) ? D : null;
-  return { corps: `${hier ? `<div class="hier-ligne ${hier.gagne ? 'bon' : 'mauvais'}"><span><b>${hier.gagne ? 'Victoire' : 'Défaite'}</b> contre ${esc(hier.adv)} · ${hier.gain >= 0 ? '+' : '−'}${Math.abs(hier.gain)} 🪙${hier.regle ? ` · ${COACHS[R.coach].ico}` : ''}${une ? `<small>${esc(une.titre)} : ${esc(une.fait)}</small>` : ''}</span><button class="mini" data-sommaire="${hier.cle}|${hier.k}">Sommaire</button><button class="mini" data-direct="${hier.cle}|${hier.k}" aria-label="Regarder">▶</button></div>` : ''}
+  return { corps: `${hier ? `<div class="hier-ligne ${hier.gagne ? 'bon' : 'mauvais'}"><span><b>${hier.gagne ? 'Victoire' : 'Défaite'}</b> contre ${esc(hier.adv)} · ${hier.gain >= 0 ? '+' : '−'}${Math.abs(hier.gain)} 🪙${hier.regle ? ` · ${COACHS[R.coach].ico}` : ''}${une ? `<small>${esc(une.titre)} : ${esc(une.fait)}</small>` : ''}</span><button class="mini" data-sommaire="${hier.cle}|${hier.k}">Sommaire</button><button class="mini" data-direct="${hier.cle}|${hier.k}" aria-label="Regarder">▶</button></div>${lesCauses(hier)}` : ''}
     <div class="affiche${sorte ? ` grosse sorte-${sorte}` : ''}"><div class="affiche-equipe aff-toi"><small>${nous ? 'Rouge' : 'Bleu'}</small><b>${esc(R.club.nom)}</b><small>${serie.bo > 1 ? `${serie.v[nous]} victoire${s(serie.v[nous])}` : moi ? `${rang(rangDuClub(R))} · ${moi.v}-${moi.d}` : R.T.fiches[0].join('-')}</small></div>
       <span class="affiche-contre">${sorte ? SORTES[sorte][0] : 'contre'}</span>
       <div class="affiche-equipe"><small>${esc(eq.split || '')}</small><b>${esc(eq.nom)}</b><small>${serie.bo > 1 ? `${serie.v[1 - nous]} victoire${s(serie.v[1 - nous])}` : lui ? `${rang(classement(L).findIndex(l => l.i === lui.i) + 1)} · ${lui.v}-${lui.d}` : ''}</small></div></div>

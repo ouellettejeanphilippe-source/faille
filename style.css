@@ -1205,6 +1205,9 @@ button:disabled { opacity: 0.45; cursor: default; }
 .hier-ligne small { display: block; font-size: var(--t-1); }
 .hier-ligne.bon b { color: var(--bon); }
 .hier-ligne.mauvais b { color: var(--mauvais); }
+.causes { padding: var(--esp-2) 0; border-bottom: 1px solid var(--filet); font-size: var(--t-2); line-height: 1.35; color: var(--encre-2); }
+.causes p, .causes ul { margin: 0; padding: 0; list-style: none; }
+.causes b { color: var(--encre); }
 .affiche.grosse { margin-top: var(--esp-2); padding: var(--esp-4) var(--esp-3); border: 1px solid var(--or); border-radius: var(--r-2); background: linear-gradient(100deg, var(--club-sourd), transparent 45%, color-mix(in srgb, var(--mauvais) 16%, transparent)); }
 .affiche.grosse .affiche-contre { font-size: var(--t-6); }
 .affiche-mot { margin: var(--esp-2) 0; text-align: center; font-size: var(--t-2); color: var(--encre-2); }

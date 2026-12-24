@@ -24,7 +24,9 @@ exiger('la même graine redonne la même partie', empreinte(jouerFaille(monde, 7
 const egales = Array.from({ length: 24 }, (_, i) => jouerFaille(monde, 300 + i, ['serieux', 'serieux'], { memes: true }));
 exiger('chaque partie finit avant l\'heure', egales.every(M => M.gagnant !== null), `${egales.filter(M => M.gagnant === null).length} sans gagnant`);
 borne('la durée moyenne, en minutes', moyenne(egales.map(M => M.t / 60)), 25, 45);
-borne('les éliminations par partie', moyenne(egales.map(M => M.cotes[0].kills + M.cotes[1].kills)), 20, 90);
+borne('les éliminations par partie', moyenne(egales.map(M => M.cotes[0].kills + M.cotes[1].kills)), 20, 60);
+exiger('le pointage est la somme des éliminations des joueurs', egales.every(M => [0, 1].every(k => M.cotes[k].kills === M.champs.filter(c => c.camp === k).reduce((s, c) => s + c.k, 0))));
+borne('les morts laissées à une tour, par partie', moyenne(egales.map(M => M.fil.filter(x => x.quoi === 'elim' && x.texte.startsWith('Une tour')).length)), 0, 7);
 borne('les dragons par partie', moyenne(egales.map(M => M.cotes[0].dragons + M.cotes[1].dragons)), 2.5, 8);
 // À 24 parties, deux écarts types et demi font vingt-cinq points.
 borne('le côté bleu gagne la moitié du temps', egales.filter(M => M.gagnant === 0).length / egales.length, 0.25, 0.75);

@@ -113,8 +113,9 @@ function blesser(M, c, coup, par) {
   const aide = c.dette.filter(d => M.t - d.t < 10).map(d => d.c), tueur = par || aide[aide.length - 1] || null;
   Object.assign(c, { pv: 0, mort: M.t + 9 + 2.6 * c.niveau, m: c.m + 1, ordre: null, attente: [], but: null, dette: [] });
   const camp = 1 - c.camp;
-  M.cotes[camp].kills++;
+  // Une tour seule ne donne l'élimination à personne : le pointage reste la somme des joueurs.
   if (tueur) {
+    M.cotes[camp].kills++;
     tueur.k++;
     gagner(M, tueur, 300, 90 + 40 * c.niveau);
     for (const x of aide) if (x !== tueur) { x.a++; gagner(M, x, 150 / Math.max(1, aide.length - 1) + 40, 50 + 25 * c.niveau); }
@@ -257,7 +258,7 @@ function penser(M, c) {
   // À la fontaine, on se soigne et on s'équipe avant de repartir.
   if (dist(c, base) < 5 && vie < 0.92) { c.but = { ...base }; return; }
   // Il va mourir : il rentre, ordre ou pas.
-  const seuil = (quoi === 'engager' ? 0.14 : quoi === 'reculer' ? 0.6 : 0.3) - c.sagesse, menace = pres.length > 0;
+  const seuil = (quoi === 'engager' ? 0.14 : quoi === 'reculer' ? 0.6 : 0.4) - c.sagesse, menace = pres.length > 0;
   const perdu = menace && eux * (tour(1 - c.camp, c) && !vague(c) ? 1.5 : 1) > nous * (tour(c.camp, c) ? 1.7 : 1) * (quoi === 'engager' ? 2 : 1.3);
   if (vie < seuil || (perdu && quoi !== 'engager') || (quoi === 'reculer' && menace)) {
     if (ordre && !['reculer', 'engager'].includes(quoi) && !c.dit?.fuit && menace) { dire(M, c, vie < seuil ? 'Je suis mort si je reste !' : 'Ils sont trop !'); c.dit.fuit = true; }
@@ -267,13 +268,15 @@ function penser(M, c) {
     if (!menace && vie < seuil + 0.12) { c.but = { x: c.x, y: c.y, rappel: true }; }
     return;
   }
+  // Seul sous la tour d'en face, sans sbires devant : il en sort.
+  if (tour(1 - c.camp, c) && !vague(c) && quoi !== 'engager') { c.but = { ...base, fuite: true }; return; }
   // Il a de quoi s'équiper et personne autour : il rentre.
   if (!menace && !ordre && c.or > 1300 + 40 * c.niveau && dist(c, base) > 12) { c.but = { x: c.x, y: c.y, rappel: true }; return; }
   // Un combat à prendre : celui qu'on lui montre, sinon le plus fragile à portée, quand ils sont en nombre.
   const vise = quoi === 'cibler' ? vus.find(x => M.champs.indexOf(x) === ordre.cible) : null;
-  const osant = quoi === 'engager' ? 0.55 : quoi === 'cibler' ? 0.85 : c.r === 'jungle' && c.but && c.but.gank ? 0.95 : 1.35;
-  const cibles = pres.filter(x => dist(x, c) < CLASSES[c.cls][2] + (quoi === 'engager' ? 10 : 6) && (vie > 0.5 || quoi === 'engager') && (!tour(x.camp, x) || (vague(x) && nous > eux * 1.6) || quoi === 'engager'));
-  if (vise && (dist(vise, c) > 13 || nous > eux * osant)) { c.but = { x: vise.x, y: vise.y, cible: vise }; return; }
+  const osant = quoi === 'engager' ? 0.55 : quoi === 'cibler' ? 0.85 : c.r === 'jungle' && c.but && c.but.gank ? 0.95 : 1.6;
+  const cibles = pres.filter(x => dist(x, c) < CLASSES[c.cls][2] + (quoi === 'engager' ? 10 : 6) && (vie > 0.5 || quoi === 'engager') && (!tour(x.camp, x) || (vague(x) && nous > eux * 1.6 && (x.pv < 0.35 * pvMax(M, x) || M.t > 1200)) || quoi === 'engager'));
+  if (vise && (!tour(vise.camp, vise) || vise.pv < 0.35 * pvMax(M, vise) || nous > eux * 1.8) && (dist(vise, c) > 13 || nous > eux * osant)) { c.but = { x: vise.x, y: vise.y, cible: vise }; return; }
   if (cibles.length && nous > eux * osant) { const x = cibles.sort((a, b) => a.pv - b.pv)[0]; c.but = { x: x.x, y: x.y, cible: x }; return; }
   if (quoi === 'reculer') { const b = M.tours.filter(x => x.camp === c.camp && x.pv > 0).sort((a, z) => dist(a, c) - dist(z, c))[0] || base; c.but = { x: b.x, y: b.y }; return; }
   if (quoi === 'aller' || quoi === 'cibler') {
@@ -373,7 +376,7 @@ function agir(M, c) {
   }
   // La ligne se harcèle : un échange de temps en temps, sans s'y engager.
   const vis = M.champs.find(y => y.camp !== c.camp && enVie(y) && dist(y, c) < portee + 1);
-  if (vis && M.de() < 0.1 * PAS * 4) blesser(M, vis, CLASSES[c.cls][1] * force(M, c) * 0.5, c);
+  if (vis && M.de() < 0.05 * PAS * 4) blesser(M, vis, CLASSES[c.cls][1] * force(M, c) * 0.5, c);
 }
 
 /* L'or et l'expérience du temps, et des sbires qui tombent près de soi. */
