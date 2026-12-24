@@ -13,7 +13,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { hasard } from '../js/hasard.js';
-import { creerSplit, jouerJournee, creerSeries, jouerRonde } from '../js/sim.js';
+import { creerSplit, jouerJournee, creerSeries, jouerRonde, classement } from '../js/sim.js';
 import { lireSplits, ligueDEssai } from './lib/vestiaires.mjs';
 import { exiger, borne, verdict } from './verdict.mjs';
 
@@ -55,6 +55,15 @@ if (splits.length) {
   const L = creerSplit(equipes, { graine: 82, rondes: 2, bo: 1 });
   jouerJournee(L);
   exiger('les journées à venir ne sont pas jouées', L.journees.slice(1).flat().every(s => !s.parties.length && s.gagnant === null));
+}
+
+/* À ÉGALITÉ, UN FACE-À-FACE QUI TOURNE EN ROND (1 bat 2, 2 bat 3, 3 bat 1) : l'ordre est à nous, pas au tri du navigateur. */
+{
+  const L = { jour: 1, equipes: [0, 1, 2, 3], journees: [[[0, 1], [0, 2], [0, 3], [1, 2], [2, 3], [3, 1]].map(([a, b]) => ({ a, b, gagnant: a, v: [1, 0] }))] };
+  const natif = Array.prototype.sort;
+  let ordre = null;
+  try { Array.prototype.sort = () => { throw new Error('le tri du navigateur'); }; ordre = classement(L).map(l => l.i).join(); } catch (err) { ordre = err.message; } finally { Array.prototype.sort = natif; }
+  exiger('une égalité en rond se range toujours pareil', ordre === '0,3,1,2', ordre);
 }
 
 verdict('La graine');

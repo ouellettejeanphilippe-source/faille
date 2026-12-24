@@ -34,6 +34,8 @@ const erreurs = [];
 const ouvrir = async () => {
   const contexte = await navigateur.newContext({ viewport: { width: 390, height: 844 }, acceptDownloads: true });
   const page = await contexte.newPage();
+  // Le jeu tire sa graine de l'heure : une heure fixe, d'une milliseconde par lecture, rejoue le même parcours (GRAINE pour un autre).
+  await page.addInitScript(depart => { let n = 0; Date.now = () => depart + n++; }, 1.7e12 + 1e7 * Number(process.env.GRAINE ?? 1));
   page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|ERR_/.test(m.text())) erreurs.push(m.text()); });
   page.on('pageerror', e => erreurs.push(e.stack || e.message));
   page.on('dialog', d => d.accept());
@@ -155,8 +157,10 @@ async function saison() {
       await pause(150);
       continue;
     }
+    // Après le dernier arrêt, le direct s'ouvre par-dessus Ce soir : il se ferme avant qu'on regarde l'écran dessous.
+    if (await vu('#direct')) { await avancerUn(page); gestes++; await pause(30); continue; }
     const t = (await titreDeScene(page)).slice(0, 40);
-    if (!scenes.has(t) && scenes.size < 60 && !(await vu('#direct'))) { scenes.add(t); await propre(`la saison, « ${t} »`); }
+    if (!scenes.has(t) && scenes.size < 60) { scenes.add(t); await propre(`la saison, « ${t} »`); }
 
     /* Ce soir, la première fois : les trois onglets et leurs sous-onglets, une carte de joueur. */
     if (!fait.onglets && await vu('#nav')) {
@@ -245,7 +249,7 @@ async function saison() {
     gestes++;
     if (g === 'fin') break;
     if (!g) { bloque = `${t} : ${(await texte(page, '#sa-actions')).slice(0, 80)}`; break; }
-    await pause(g === 'direct' ? 30 : 5);
+    await pause(5);
   }
   etape('l\'année se joue jusqu\'à sa fin', !bloque && await vu('[data-sa-nouvelle]'), bloque || `${gestes} gestes, ${scenes.size} écrans, ${ouvertures} pochettes`);
   etape('elle est passée par des gros matchs, un repêchage, une carte, un sommaire', tours && fait.repechage && fait.appel && fait.sommaire, Object.keys(fait).join(', '));

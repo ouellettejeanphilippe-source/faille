@@ -152,7 +152,9 @@ export function jouerJournee(L) {
 
 /**
  * Le classement : les séries gagnées, puis l'écart des parties, puis le face-à-face ;
- * l'ordre d'inscription tranche le reste. Rend [{ i, v, d, pv, pd }] du premier au dernier.
+ * l'ordre d'inscription tranche le reste. Entre trois équipes à égalité, le face-à-face peut tourner en rond (A bat B, B bat
+ * C, C bat A) : `Array.sort` ne promet alors aucun ordre, et le classement changeait d'un rechargement à l'autre. On insère
+ * donc chaque équipe nous-mêmes, dans l'ordre d'inscription, au milieu de celles déjà rangées. Rend [{ i, v, d, pv, pd }] du premier au dernier.
  */
 export function classement(L) {
   const lignes = L.equipes.map((_, i) => ({ i, v: 0, d: 0, pv: 0, pd: 0 }));
@@ -164,7 +166,14 @@ export function classement(L) {
     lignes[s.b].pv += s.v[1]; lignes[s.b].pd += s.v[0];
   }
   const face = (x, y) => jouees.filter(s => s.gagnant === x && (s.a === y || s.b === y)).length;
-  return lignes.sort((x, y) => y.v - x.v || (y.pv - y.pd) - (x.pv - x.pd) || face(y.i, x.i) - face(x.i, y.i) || x.i - y.i);
+  const ordre = (x, y) => y.v - x.v || (y.pv - y.pd) - (x.pv - x.pd) || face(y.i, x.i) - face(x.i, y.i) || x.i - y.i;
+  const rangees = [];
+  for (const l of lignes) {
+    let bas = 0, haut = rangees.length;
+    while (bas < haut) { const m = (bas + haut) >> 1; if (ordre(l, rangees[m]) < 0) haut = m; else bas = m + 1; }
+    rangees.splice(bas, 0, l);
+  }
+  return rangees;
 }
 
 /*

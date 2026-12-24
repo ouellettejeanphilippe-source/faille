@@ -415,6 +415,7 @@ Le devis : `docs/refonte-saison.md`. Il remplace ce qui restait ouvert au jalon 
 
 ## Journal
 
+- 2026-12-24 — Le CI de la PR 27 : le smoke cliquait sous le direct ouvert (sa graine est maintenant fixe, `GRAINE` pour une autre) ; et le classement, quand un face-à-face tourne en rond, ne change plus d'un rechargement à l'autre (`check_graine`).
 - 2026-12-24 — Jalon 9 : la saison remplace l'ancien Rogue (le printemps, le MSI, l'été, le Mondial ; dix signés, un banc de pièces, le match à cartes à quatre arrêts), et Sur la Faille arrive, un mode coach en temps réel. Mesuré : le robot malin gagne le Mondial 6 fois sur 64 à sa première année, et 63 % de ses gros matchs ; sans ses cartes, 52 %. Six fichiers de jeu et six juges partis ; les bornes des pouvoirs et des liens gardées dans `check_pouvoirs`. La politique de Riot relue : elle interdit sa propriété intellectuelle dans un jeu, même gratuit ; JP tranche.
 
 - 2026-10-10 — Jalon 0 : le dépôt, la coquille, le script Leaguepedia, les vérifications rapides et la CI.
