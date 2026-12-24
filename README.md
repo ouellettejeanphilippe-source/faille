@@ -20,7 +20,7 @@ puis `localhost:8000`. Les modules ES ne marchent pas en `file://`.
 
 - **La saison** : une année dont tu es le DG et le coach. Le printemps, le MSI, l'été, le Mondial, contre de vrais vestiaires de toutes les époques. Dix joueurs sous un plafond de 22 points, trois demandes du proprio par quart, un banc de cinq pièces qui comptent les badges de tes joueurs. Les gros matchs s'arrêtent quatre fois : tu vois ce que l'adversaire prépare et tu joues tes cartes en pleine partie.
 - **Le 18-0** : juste le repêchage. La roulette, ton cinq sous 15 points, le split d'un coup, les séries partie par partie.
-- **Sur la Faille** : un mode coach en temps réel. Tu touches la carte, un joueur ou un ordre ; tes cinq joueurs l'entendent, puis font ce qu'ils peuvent.
+- **Sur la Faille** : un mode coach en temps réel. Tu donnes des consignes à l'équipe et à chaque joueur, et la partie s'arrête quand il y a un choix à faire. Tu peux aussi toucher la carte pour un ordre ; tes cinq joueurs l'entendent, puis font ce qu'ils peuvent.
 - **L'exhibition** : deux vrais vestiaires, une partie en direct.
 
 Chaque partie se garde dans le navigateur, s'exporte en fichier et s'importe sur un autre appareil.
@@ -43,7 +43,7 @@ Au 18-0, ton cinq tient sous 15 points ; dans la saison, tes dix signés, sous 2
 
 ## L'équilibre
 
-Tout ce qui change une partie passe par les canaux du moteur et se mesure en paires, la même partie avec et sans : les cartes et les pièces (`check_cartes`), les pouvoirs du coach, les liens et le repêchage (`check_pouvoirs`). `check_saison` joue des années entières et les rejoue ; `check_coach` juge Sur la Faille. `node scripts/tout.mjs` lance tout.
+Tout ce qui change une partie passe par les canaux du moteur et se mesure en paires, la même partie avec et sans : les cartes et les pièces (`check_cartes`), les pouvoirs du coach, les liens et le repêchage (`check_pouvoirs`). `check_saison` joue des années entières et les rejoue ; `check_coach` et `check_consignes` jugent Sur la Faille. `node scripts/tout.mjs` lance tout.
 
 ## L'interface
 

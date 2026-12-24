@@ -1,9 +1,12 @@
 /*
  * SUR LA FAILLE, L'ÉCRAN : tu mènes ton cinq par la voix (le moteur : js/coach-sim.js). La carte se touche : un ennemi, on
  * va sur lui ; une fosse, on prend l'objectif ; une tour d'en face, on pousse sa ligne ; une des tiennes, on la défend ;
- * ailleurs, on y va. Sans joueur choisi, l'ordre va à toute l'équipe. Ton adjoint propose deux coups, lus de la partie.
+ * ailleurs, on y va. Sans joueur choisi, l'ordre va à toute l'équipe.
  *
- * Au téléphone, la carte se regarde de près et suit l'action ; la petite carte montre tout. Un combat ralentit le temps.
+ * Le rythme : la partie file, ralentit dans un vrai combat, et s'arrête à chaque moment (`moment`) sur deux ou trois choix. Entre
+ * les deux, les consignes tiennent, celle de l'équipe et celle de chaque joueur, et le capitaine mène la routine.
+ *
+ * Au téléphone, la carte se regarde de près et suit l'action ; la petite carte montre tout ; un choix la montre au complet.
  * Rien ne compte nulle part.
  */
 import { esc, nomCourt, virgule } from './util.js';
@@ -12,10 +15,10 @@ import { ROLES } from './fiche.js';
 import { iconeChampion } from './images.js';
 import { jouerSon } from './sons.js';
 import { BASES, BOIS, CAMPS, FOSSES, MURS, TRACES } from './terrain.js';
-import { creerFaille, avancer, coacher, ordonner, idees, voit, pvMax, ORDRES, NIVEAUX, VOIX, PAS, RASSEMBLER } from './coach-sim.js';
+import { creerFaille, avancer, coacher, mener, moment, repondre, suites, ordonner, voit, pvMax, ORDRES, PLANS, CONSIGNES, NIVEAUX, VOIX, PAS, RASSEMBLER } from './coach-sim.js';
 
-/* LE TEMPS : secondes de partie par seconde. Le calme file ; dès qu'un des tiens se bat, tout ralentit : on voit le combat, et un ordre a le temps d'y servir. */
-const CALME = 5, COMBAT = 1.8;
+/* LE TEMPS : secondes de partie par seconde. Le calme file ; un combat à trois ou plus ralentit tout : on le voit, et un ordre a le temps d'y servir. */
+const CALME = 10, COMBAT = 2.2;
 const VITESSES = [1, 2, 4];
 const RAPIDES = ['engager', 'reculer', 'libre'];
 const FIL_TIENT = 2800, BULLE = 2200;   // en millisecondes
@@ -28,10 +31,10 @@ let F = null;                    // la partie en cours
 export function ecranAvantFaille(equipes, niveau, cinq) {
   const cote = (e, k) => `<li class="case pleine"><span class="case-role">${k ? 'Eux' : 'Toi'}</span><span class="qui"><b>${esc(e.nom)}</b><small>${esc(Object.values(e.cinq).map(j => nomCourt(j.n)).join(', '))}</small></span></li>`;
   return `<h2>Sur la Faille</h2>
-    <p class="sous">Tes cinq jouent, toi tu parles. Touche la carte pour les envoyer quelque part ; ils t'écoutent, sauf quand ils pensent mourir.</p>
+    <p class="sous">Tes cinq jouent, toi tu décides : tes consignes les guident, et la partie s'arrête quand il y a un choix à faire.</p>
     ${equipes ? `<ol class="alignement">${equipes.map(cote).join('')}</ol>` : '<p class="sous">La roulette tourne…</p>'}
     <h3>Le coach d'en face</h3><div class="puces">${Object.entries(NIVEAUX).map(([id, [mot]]) => `<button class="puce${id === niveau ? ' on' : ''}" data-coach-niveau="${id}">${mot}</button>`).join('')}</div>
-    <h3>Tes ordres</h3><ul class="regles-liste"><li>Ton adjoint te propose des coups : touche celui que tu veux, ou décide autrement.</li><li>Touche la carte : un ennemi, on va sur lui ; le dragon ou le Nashor, on le prend ; une tour, on la pousse ou on la défend. Glisse pour regarder ailleurs.</li><li>Un ordre à l'équipe coûte ${VOIX.equipe} de voix ; choisis un joueur, et c'est ${VOIX.seul}.</li><li>Un combat ralentit le temps. La pause l'arrête, et tes ordres passent quand même.</li></ul>
+    <h3>Ce que tu décides</h3><ul class="regles-liste"><li>Les moments : la partie s'arrête avant un dragon, devant une tour assiégée, quand plusieurs sont tombés. Tu choisis, elle repart.</li><li>Les consignes : une pour l'équipe, une pour chaque joueur (touche-le). Elles tiennent jusqu'à ce que tu les changes, et celle du joueur passe avant.</li><li>Les ordres, quand tu veux : touche la carte. Un ennemi, on va sur lui ; le dragon ou le Nashor, on le prend ; une tour, on la pousse ou on la défend. Glisse pour regarder ailleurs.</li><li>Un ordre à l'équipe coûte ${VOIX.equipe} de voix ; choisis un joueur, et c'est ${VOIX.seul}.</li><li>Répondre à un moment ne coûte rien.</li></ul>
     <div class="actionbar"><button id="coach-jouer" class="go"${equipes ? '' : ' disabled'}>Commencer</button><button id="coach-autres"${equipes ? '' : ' disabled'}>Autres équipes</button>${cinq ? '<button id="coach-cinq">Avec mon cinq</button>' : ''}</div>`;
 }
 
@@ -48,11 +51,14 @@ export function lancerFaille(el, { equipes, niveau, graine, champions, fin }) {
     <div class="fa-vue"><canvas id="fa-carte" aria-label="La Faille : touche un endroit pour y envoyer ton équipe, glisse pour regarder ailleurs"></canvas><p id="fa-fil" class="fa-fil" aria-live="polite"></p></div>
     <div class="fa-mains"><div class="fa-voix"><span id="fa-a"></span><span id="fa-voix" class="pips"></span></div>
     <div id="fa-cinq" class="fa-cinq">${Object.keys(ROLES).map((r, i) => `<button class="fa-joueur" data-fa-role="${r}" aria-label="${esc(M.champs[i].n)}"><img alt="" src="${iconeChampion(champions, M.champs[i].champion) || ''}"><b>${esc(nomCourt(M.champs[i].n))}</b><i class="fa-vie"><i></i></i><small></small><em></em></button>`).join('')}</div>
-    <div class="fa-idees" id="fa-idees"></div>
-    <div class="fa-ordres">${RAPIDES.map(q => `<button data-fa-ordre="${q}">${ORDRES[q][0]} ${ORDRES[q][1].replace('Jouez libre', 'Libre')}</button>`).join('')}<button id="fa-pause" aria-label="Pause">❚❚</button><button id="fa-vite" aria-label="Vitesse">×1</button></div></div></div>`;
+    <div class="fa-consignes" id="fa-consignes"></div>
+    <div class="fa-ordres">${RAPIDES.map(q => `<button data-fa-ordre="${q}">${ORDRES[q][0]} ${ORDRES[q][1].replace('Jouez libre', 'Libre')}</button>`).join('')}<button id="fa-pause" aria-label="Pause">❚❚</button><button id="fa-vite" aria-label="Vitesse">×1</button></div>
+    <div id="fa-moment" class="fa-moment" hidden></div></div></div>`;
   const cv = el.querySelector('canvas');
   const images = M.champs.map(c => { const u = iconeChampion(champions, c.champion); if (!u) return null; const i = new Image(); i.src = u; return i; });
-  F = { el, cv, M, niveau, fin, images, choisi: null, vitesse: 0, pause: false, reste: 0, avant: performance.now(), vu: 0, pings: [], fond: null, places: M.champs.map(c => [c.x, c.y]), vis: [], pv: M.champs.map(c => c.pv), coups: M.champs.map(() => 0), bulles: M.champs.map(() => null), anim: 0, texte: null, cam: { x: 22, y: 78 }, suivi: 2, regard: 0, allure: CALME, combat: 0, idees: [], doigt: null };
+  F = { el, cv, M, niveau, fin, images, choisi: null, vitesse: 0, pause: false, reste: 0, avant: performance.now(), vu: 0, pings: [], fond: null, places: M.champs.map(c => [c.x, c.y]), vis: [], pv: M.champs.map(c => c.pv), coups: M.champs.map(() => 0), bulles: M.champs.map(() => null), anim: 0, texte: null, cam: { x: 22, y: 78 }, suivi: 2, regard: 0, allure: CALME, combat: 0, moment: null, choix: [], doigt: null };
+  // Le premier choix : comment on joue.
+  arreter({ ico: '📋', titre: 'Comment on joue ?', fait: 'Ta consigne d\'équipe. Elle se change en tout temps.', choix: Object.entries(PLANS).map(([plan, [ico, mot, effet]]) => ({ ico, mot, effet, plan, ordres: [] })) });
   cv.addEventListener('pointerdown', poser);
   cv.addEventListener('pointermove', glisser);
   cv.addEventListener('pointerup', lever);
@@ -63,10 +69,33 @@ export function lancerFaille(el, { equipes, niveau, graine, champions, fin }) {
 export function arreterFaille() { if (F) cancelAnimationFrame(F.anim); F = null; }
 /** Le retour en pleine partie : il la met d'abord en pause. Vrai s'il a servi à ça. */
 export function pauserFaille() {
-  if (!F || F.pause || F.M.gagnant !== null) return false;
+  if (!F || (F.pause && !F.moment) || F.quitte || F.M.gagnant !== null) return false;
   F.pause = true;
+  // Devant un choix, un premier retour prévient, le second quitte.
+  if (F.moment) { F.quitte = true; annoncer('Encore une fois « Retour » pour quitter la partie.'); }
   chiffres();
   return true;
+}
+
+/* ---- LES MOMENTS : tout s'arrête, la carte se montre au complet, et tu choisis ---- */
+function arreter(x) {
+  F.moment = x;
+  F.choisi = null;
+  F.reste = 0;
+  if (x.cle) jouerSon('objectif');
+  const el = F.el.querySelector('#fa-moment');
+  el.innerHTML = `<h3>${x.ico} ${esc(x.titre)}</h3><p>${esc(x.fait)}</p>${x.choix.map((c, i) => `<button data-fa-choix="${i}"><i>${i + 1}</i><b>${c.ico} ${esc(c.mot)}</b><small>${esc(c.effet)}</small></button>`).join('')}`;
+  el.hidden = false;
+}
+function trancher(i) {
+  const x = F.moment, c = x && x.choix[i];
+  if (!c) return;
+  if (c.plan) F.M.cotes[0].plan = c.plan;
+  else { repondre(F.M, 0, c); F.choix.push({ t: F.M.t, titre: x.titre, mot: c.mot }); }
+  Object.assign(F, { moment: null, pause: false, quitte: false, regard: 0 });
+  F.el.querySelector('#fa-moment').hidden = true;
+  jouerSon('signer');
+  annoncer(c.plan ? 'Touche un joueur pour lui donner sa consigne à lui.' : `${c.ico} ${c.mot}`);
 }
 
 /* ---- LE TEMPS ---- */
@@ -79,6 +108,7 @@ function leCombat(M) {
     if (c.mort === null && x && x.mort === null && ecart(c, x) < 10.5 && voit(M, 0, c.camp ? c : x)) { pris.add(c); pris.add(x); }
   }
   if (!pris.size) return null;
+  F.gros = pris.size > 2;
   const xs = [...pris];
   return { x: xs.reduce((s, c) => s + c.x, 0) / xs.length, y: xs.reduce((s, c) => s + c.y, 0) / xs.length };
 }
@@ -86,13 +116,13 @@ function image(t) {
   if (!F) return;
   const dt = Math.min(0.1, (t - F.avant) / 1000), M = F.M;
   F.avant = t;
-  if (!F.pause && M.gagnant === null && !document.hidden) {
+  if (!F.pause && !F.moment && M.gagnant === null && !document.hidden) {
     F.lieu = leCombat(M);
-    if (F.lieu) F.combat = t;
+    if (F.lieu && F.gros) F.combat = t;
     const v = VITESSES[F.vitesse], vise = t - F.combat < 900 && F.combat ? COMBAT * v : CALME * v;
     F.allure += (vise - F.allure) * Math.min(1, dt * 6);
     F.reste += dt * F.allure;
-    while (F.reste >= PAS) { F.places = M.champs.map(c => [c.x, c.y]); avancer(M); coacher(M, 1, F.niveau); F.reste -= PAS; }
+    while (F.reste >= PAS) { F.places = M.champs.map(c => [c.x, c.y]); avancer(M); coacher(M, 1, F.niveau); mener(M, 0); F.reste -= PAS; const x = moment(M, 0); if (x) arreter(x); }
   }
   evenements(t);
   regarder(t, dt);
@@ -118,7 +148,7 @@ function evenements(t) {
 
 /* ---- LE REGARD : la carte au complet quand elle se lit ; sinon, de près, là où ça se passe ---- */
 function cadre() {
-  const w = F.cv.clientWidth, h = F.cv.clientHeight, plein = Math.min(w, h) / 100, z = plein >= 4.8 ? plein : ZOOM;
+  const w = F.cv.clientWidth, h = F.cv.clientHeight, plein = Math.min(w, h) / 100, z = plein >= 4.8 || F.moment ? plein : ZOOM;
   return { w, h, z, pres: z > plein * 1.05 };
 }
 /* De près, on peut regarder un peu passé le coin d'en haut : leur base ne reste pas sous la petite carte. */
@@ -163,7 +193,7 @@ function lever(ev) {
 /* ---- LES ORDRES ---- */
 function donner(ordre, p, qui = F.choisi ? [F.choisi] : null) {
   const M = F.M;
-  if (M.gagnant !== null) return;
+  if (M.gagnant !== null || F.moment) return;
   // Un objectif encore loin : on le dit, et l'ordre ne coûte rien.
   const o = ordre.objectif && M.objectifs[ordre.objectif];
   if (o && o.pv <= 0 && o.retour > M.t + RASSEMBLER) { annoncer(`${ordre.objectif === 'dragon' ? 'Le dragon' : 'Le Nashor'} arrive dans ${horloge((o.retour - M.t) / 60)}. Trop tôt.`); jouerSon('tap'); return; }
@@ -172,7 +202,6 @@ function donner(ordre, p, qui = F.choisi ? [F.choisi] : null) {
   if (!parti) { annoncer('Plus de voix : elle revient toute seule.'); return; }
   if (p) F.pings.push({ x: p.x, y: p.y, t: performance.now(), ico: ORDRES[ordre.quoi][0] });
   if (F.choisi) { F.suivi = M.champs.findIndex(c => c.r === F.choisi); F.choisi = null; }
-  F.idees = [];
   chiffres();
 }
 function toucherCarte(p) {
@@ -196,10 +225,15 @@ function choisir(r) {
 /** Un bouton de l'écran de la partie. Vrai s'il est pris. */
 export function toucherFaille(b) {
   if (!F) return false;
-  const { faRole, faOrdre, faIdee } = b.dataset;
+  const { faRole, faOrdre, faChoix, faConsigne } = b.dataset;
   if (faRole) choisir(faRole);
   else if (faOrdre) donner({ quoi: faOrdre });
-  else if (faIdee) { const i = F.idees.find(x => x.cle === faIdee); if (i) { F.choisi = null; donner(i.ordre, i.ordre.cible !== undefined ? F.M.champs[i.ordre.cible] : i.ordre.objectif ? F.M.objectifs[i.ordre.objectif] : null, i.qui); } }
+  else if (faChoix) trancher(+faChoix);
+  else if (faConsigne) {
+    if (F.choisi) F.M.champs.find(c => !c.camp && c.r === F.choisi).consigne = faConsigne;
+    else F.M.cotes[0].plan = faConsigne;
+    jouerSon('signer');
+  }
   else if (b.id === 'fa-pause') F.pause = !F.pause;
   else if (b.id === 'fa-vite') F.vitesse = (F.vitesse + 1) % VITESSES.length;
   else if (b.id === 'fa-fini') { const fin = F.fin; arreterFaille(); fin(); return true; }
@@ -210,11 +244,6 @@ export function toucherFaille(b) {
 
 /* ---- CE QUI SE LIT ---- */
 const or = (M, camp) => M.champs.filter(c => c.camp === camp).reduce((s, c) => s + c.or + c.equip, 0);
-/* Les deux coups que ton adjoint te propose : pas ceux que tes joueurs font déjà. */
-function proposer(M) {
-  const fait = i => { const qui = M.champs.filter(c => !c.camp && c.mort === null && (!i.qui || i.qui.includes(c.r))), o = c => c.ordre || c.attente[0]; return qui.filter(c => o(c) && o(c).quoi === i.ordre.quoi && o(c).ligne === i.ordre.ligne && o(c).objectif === i.ordre.objectif).length * 2 >= qui.length; };
-  return idees(M, 0).filter(i => !fait(i)).slice(0, 2);
-}
 function chiffres() {
   const { el, M } = F, $ = q => el.querySelector(q), k = M.cotes, la = performance.now();
   if (!$('#fa-score')) return;
@@ -225,7 +254,7 @@ function chiffres() {
   $('#fa-voix').innerHTML = `Ta voix ${Array.from({ length: VOIX.max }, (_, i) => `<i class="${i < Math.floor(k[0].voix) ? 'on' : ''}"></i>`).join('')}`;
   $('#fa-a').innerHTML = F.choisi ? `Tu parles à <b>${esc(nomCourt(M.champs.find(c => c.camp === 0 && c.r === F.choisi).n))}</b>` : 'Tu parles à <b>toute l\'équipe</b>';
   const o = M.objectifs, quand = x => (x.pv > 0 ? 'là' : horloge(Math.max(0, x.retour - M.t) / 60)), dit = F.texte && la - F.texte.t < FIL_TIENT ? F.texte : null;
-  $('#fa-fil').textContent = F.pause ? 'En pause : tes ordres passent' : dit ? dit.mot : `🐉 ${quand(o.dragon)} · 🟣 ${quand(o.nashor)}`;
+  $('#fa-fil').textContent = F.pause && !F.moment ? 'En pause : tes ordres passent' : dit ? dit.mot : `🐉 ${quand(o.dragon)} · 🟣 ${quand(o.nashor)}`;
   $('#fa-fil').className = `fa-fil${dit && dit.camp !== null ? ` camp-${dit.camp}` : ''}`;
   el.querySelectorAll('.fa-joueur').forEach((b, i) => {
     const c = M.champs[i];
@@ -233,27 +262,33 @@ function chiffres() {
     b.classList.toggle('mort', c.mort !== null);
     b.querySelector('.fa-vie i').style.width = `${(100 * c.pv) / pvMax(M, c)}%`;
     b.querySelector('small').textContent = c.mort !== null ? `${Math.ceil(c.mort - M.t)} s` : `${c.k}/${c.m}/${c.a}`;
-    b.querySelector('em').textContent = c.ordre ? ORDRES[c.ordre.quoi][0] : c.attente.length ? '…' : '';
+    b.querySelector('em').textContent = c.ordre ? ORDRES[c.ordre.quoi][0] : c.attente.length ? '…' : c.consigne && c.consigne !== 'son_jeu' ? CONSIGNES[c.r][c.consigne][0] : '';
   });
-  // Une proposition reste au moins deux secondes : on ne touche pas un bouton qui change sous le doigt.
-  if (!F.idees.length || la - (F.ideesT || 0) > 2000) {
-    const n = proposer(M), cles = n.map(i => i.cle).join();
-    F.idees = n;
-    F.ideesT = la;
-    if (cles !== F.ideesCles) {
-      F.ideesCles = cles;
-      $('#fa-idees').innerHTML = n.map(i => `<button data-fa-idee="${i.cle}"><small>${esc(i.fait)}</small><b>${i.ico} ${esc(i.mot)}</b></button>`).join('') || '<p>Rien ne presse : ils jouent leurs lignes. Touche la carte pour les envoyer quelque part.</p>';
-    }
+  // La consigne de celui à qui tu parles ; elle ne se redessine que quand elle change, pour ne pas bouger sous le doigt.
+  const lui = F.choisi && M.champs.find(c => !c.camp && c.r === F.choisi), jeu = lui ? CONSIGNES[lui.r] : PLANS, tenue = lui ? lui.consigne || 'son_jeu' : k[0].plan, cle = `${F.choisi}-${tenue}`;
+  if (cle !== F.consigne) {
+    F.consigne = cle;
+    $('#fa-consignes').innerHTML = `<p>${esc(jeu[tenue][2])}</p>${Object.entries(jeu).map(([id, [ico, mot]]) => `<button class="${id === tenue ? 'on' : ''}" data-fa-consigne="${id}" aria-pressed="${id === tenue}"><span>${ico}</span>${mot}</button>`).join('')}`;
   }
   $('#fa-pause').textContent = F.pause ? '▶' : '❚❚';
   $('#fa-pause').setAttribute('aria-label', F.pause ? 'Reprendre' : 'Pause');
   $('#fa-vite').textContent = `×${VITESSES[F.vitesse]}`;
+}
+/* Tes choix, et ce qui est arrivé dans la minute et demie qui a suivi (ou jusqu'au choix d'après) : des faits, pas un jugement. */
+function lesChoix(M) {
+  const NOMS = { elim: ['élimination', 'éliminations'], tour: ['tour', 'tours'], dragon: ['dragon', 'dragons'], nashor: ['Nashor', 'Nashor'] };
+  const dire = x => Object.entries(x).filter(([, n]) => n).map(([q, n]) => `${n} ${NOMS[q][n > 1 ? 1 : 0]}`).join(', ');
+  return F.choix.length ? `<h3>Tes choix, et la suite</h3><ol class="fa-suites">${F.choix.map((c, i) => {
+    const [n, e] = suites(M, c.t, Math.min(c.t + 90, (F.choix[i + 1] || { t: Infinity }).t)).map(dire);
+    return `<li><small>${horloge(c.t / 60)}</small><span><b>${esc(c.mot)}</b><small>${esc(c.titre)}. ${n || e ? [n && `Vous : ${n}`, e && `Eux : ${e}`].filter(Boolean).join('. ') : 'Rien n\'est tombé'}.</small></span></li>`;
+  }).join('')}</ol>` : '';
 }
 function resultat() {
   const { M, el } = F, gagne = M.gagnant === 0, k = M.cotes;
   jouerSon(gagne ? 'victoire' : 'defaite');
   el.innerHTML = `<article class="annonce"><span>${gagne ? '🏆' : '💥'}</span><h2 class="sa-titre">${gagne ? 'Le nexus est tombé' : 'Ton nexus est tombé'}</h2><p>${k[0].kills} éliminations à ${k[1].kills}, ${k[0].tours} tours à ${k[1].tours}, ${k[0].dragons} dragons à ${k[1].dragons}, en ${horloge(M.t / 60)}.</p></article>
     <ol class="courte">${M.champs.slice(0, 5).map((c, i) => { const x = M.champs[i + 5]; return `<li><small>${ROLES[c.r]}</small><span>${esc(nomCourt(c.n))} <b>${c.k}/${c.m}/${c.a}</b></span><span>${esc(nomCourt(x.n))} <b>${x.k}/${x.m}/${x.a}</b></span></li>`; }).join('')}</ol>
+    ${lesChoix(M)}
     <div class="actionbar"><button id="fa-fini" class="go">Une autre partie</button></div>`;
 }
 
@@ -278,9 +313,11 @@ function leFond(px) {
   BASES.forEach(([x, y], k) => { g.beginPath(); g.arc(x, y, 9, 0, 7); g.globalAlpha = 0.28; g.fillStyle = camp(k); g.fill(); g.globalAlpha = 1; });
   return c;
 }
+/* De loin, au téléphone, un champion se fait plus petit. */
+const rayon = () => (F.moment && cadre().z < 4.8 ? 12 : RAYON);
 /* Les champions qui se marchent dessus s'écartent, à l'écran seulement. */
 function placer(part, k) {
-  const M = F.M, min = 1.7 * RAYON * k, out = [];
+  const M = F.M, min = 1.7 * rayon() * k, out = [];
   M.champs.forEach((c, i) => {
     if (c.mort !== null || (c.camp && !voit(M, 0, c))) return;
     const p = F.places[i], saut = Math.hypot(c.x - p[0], c.y - p[1]) > 5;
@@ -339,7 +376,7 @@ function dessiner(t) {
   M.champs.forEach((c, i) => {
     const p = vis[i];
     if (!p) { if (c.camp && c.mort === null && c.vuA && M.t - c.vuA.t < 12) { g.globalAlpha = 0.6; g.font = `700 ${20 * k}px sans-serif`; g.fillStyle = camp(1); g.fillText('?', c.vuA.x, c.vuA.y); g.globalAlpha = 1; } return; }
-    const la = F.choisi === c.r && !c.camp, r = (la ? RAYON + 3 : RAYON) * k, im = F.images[i], choc = t - F.coups[i] < 140;
+    const la = F.choisi === c.r && !c.camp, r = (la ? RAYON + 3 : rayon()) * k, im = F.images[i], choc = t - F.coups[i] < 140;
     g.save(); rond(p.x, p.y, r); g.fillStyle = '#18222a'; g.fill(); g.clip();
     if (im && im.complete && im.naturalWidth) g.drawImage(im, p.x - r, p.y - r, 2 * r, 2 * r); else { g.fillStyle = '#fff'; g.font = `700 ${14 * k}px sans-serif`; g.fillText(c.n.slice(0, 2).toUpperCase(), p.x, p.y); }
     if (choc) { g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(p.x - r, p.y - r, 2 * r, 2 * r); }
@@ -359,6 +396,15 @@ function dessiner(t) {
   });
   F.pings = F.pings.filter(p => t - p.t < 1100);
   for (const p of F.pings) { const a = Math.max(0, (t - p.t) / 1100); g.globalAlpha = 1 - a; g.strokeStyle = '#fff'; g.lineWidth = 4 * k; rond(p.x, p.y, (42 - 24 * a) * k); g.stroke(); g.font = `${26 * k}px sans-serif`; g.fillStyle = '#fff'; g.fillText(p.ico, p.x, p.y - 34 * k * a); g.globalAlpha = 1; }
+  // Devant un choix : où mène chacun, à son numéro.
+  if (F.moment) F.moment.choix.forEach((c, i) => {
+    const o = c.ordres[0] && c.ordres[0][0]; if (!o) return;
+    const mur = o.ligne && (o.quoi === 'pousser' ? M.tours.filter(x => x.camp && x.ligne === o.ligne && x.pv > 0)[0] || M.nexus[1] : M.tours.filter(x => !x.camp && x.ligne === o.ligne && x.pv > 0)[0] || M.nexus[0]);
+    const p = o.objectif ? M.objectifs[o.objectif] : o.cible !== undefined ? vis[o.cible] || M.champs[o.cible] : o.quoi === 'aller' ? o : mur || null;
+    if (!p) return;
+    const x = p.x + (i - 1) * 22 * k, y = p.y - 28 * k;
+    rond(x, y, 11 * k); g.fillStyle = couleur('--or'); g.fill(); g.fillStyle = '#10181d'; g.font = `800 ${15 * k}px sans-serif`; g.fillText(i + 1, x, y);
+  });
   if (pres) laMini(g, w, h, z, dpr);
 }
 function laMini(g, w, h, z, dpr) {

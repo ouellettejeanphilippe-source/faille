@@ -1272,7 +1272,7 @@ button.mcarte:disabled { opacity: 0.68; }
 .fa-fil { position: absolute; left: var(--esp-2); bottom: var(--esp-2); max-width: calc(100% - 2 * var(--esp-2)); margin: 0; padding: 4px var(--esp-2); border-radius: var(--r-1); background: rgba(4, 7, 9, 0.82); font-size: var(--t-2); line-height: 1.35; color: var(--encre); pointer-events: none; }
 .fa-fil.camp-0 { color: var(--camp-bleu); }
 .fa-fil.camp-1 { color: var(--camp-rouge); }
-.fa-mains { display: grid; gap: var(--esp-2); }
+.fa-mains { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--esp-2); }
 .fa-voix { display: flex; justify-content: space-between; align-items: center; font-size: var(--t-2); line-height: 1.2; color: var(--encre-2); }
 .fa-voix b { color: var(--encre); }
 .fa-voix .pips { align-items: center; }
@@ -1286,11 +1286,23 @@ button.mcarte:disabled { opacity: 0.68; }
 .fa-joueur.mort img { filter: grayscale(1); opacity: 0.4; }
 .fa-vie { width: 100%; height: 4px; background: var(--fond-3); }
 .fa-vie i { display: block; height: 100%; background: var(--bon); }
-.fa-idees { display: flex; gap: var(--esp-1); height: 54px; }
-.fa-idees button { flex: 1; min-width: 0; display: grid; align-content: center; justify-content: start; justify-items: start; gap: 3px; padding: 0 var(--esp-2); border-color: var(--bon); background: color-mix(in srgb, var(--bon) 14%, var(--fond-1)); letter-spacing: 0; text-align: left; text-transform: none; }
-.fa-idees b { font: 800 var(--t-3)/1 var(--display); white-space: nowrap; }
-.fa-idees small { max-width: 100%; font: 400 var(--t-1)/1.1 var(--corps); color: var(--encre-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.fa-idees p { margin: 0; align-self: center; font-size: var(--t-2); line-height: 1.35; color: var(--encre-2); }
+.fa-consignes { display: flex; flex-wrap: wrap; gap: var(--esp-1); }
+.fa-consignes p { flex: 0 0 100%; margin: 0; font-size: var(--t-1); line-height: 1.3; color: var(--encre-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fa-consignes button { flex: 1 1 0; min-width: 0; min-height: 46px; display: grid; align-content: center; justify-items: center; gap: 2px; padding: 0; font: 800 var(--t-1)/1 var(--display); letter-spacing: 0; text-transform: none; }
+.fa-consignes span { font-size: var(--t-3); line-height: 1; }
+.fa-consignes button.on { border-color: var(--bon); background: color-mix(in srgb, var(--bon) 16%, var(--fond-1)); }
+.fa-moment { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; min-height: 100%; display: grid; align-content: start; gap: var(--esp-1); padding-top: var(--esp-2); border-top: 2px solid var(--or); background: var(--noir); animation: entree var(--t-lent) var(--e-sortie); }
+.fa-moment[hidden] { display: none; }
+.fa-moment h3 { margin: 0; font: 800 var(--t-4)/1.1 var(--display); color: var(--encre); }
+.fa-moment p { margin: 0; font-size: var(--t-2); line-height: 1.3; color: var(--encre-2); }
+.fa-moment button { display: grid; grid-template-columns: auto 1fr; align-content: center; column-gap: var(--esp-2); row-gap: 2px; min-height: 54px; padding: var(--esp-1) var(--esp-2); letter-spacing: 0; text-align: left; text-transform: none; }
+.fa-moment i { grid-row: 1 / 3; align-self: center; width: 22px; height: 22px; border-radius: 50%; background: var(--or); color: var(--noir); font: 800 var(--t-2)/22px var(--display); text-align: center; }
+.fa-moment b { font: 800 var(--t-3)/1.1 var(--display); }
+.fa-moment small { font: 400 var(--t-1)/1.25 var(--corps); color: var(--encre-2); }
+.fa-suites { list-style: none; margin: 0; padding: 0; }
+.fa-suites li { display: grid; grid-template-columns: 44px 1fr; gap: var(--esp-2); padding: var(--esp-2) 0; border-top: 1px solid var(--filet); }
+.fa-suites span { display: grid; gap: 2px; }
+.fa-suites small { font-size: var(--t-2); line-height: 1.35; color: var(--encre-2); }
 .fa-ordres { display: flex; gap: var(--esp-1); }
 .fa-ordres button { flex: 1 1 auto; min-width: 44px; padding: 0 var(--esp-1); letter-spacing: 0.02em; white-space: nowrap; }
 @media (min-width: 900px) {
@@ -1298,6 +1310,5 @@ button.mcarte:disabled { opacity: 0.68; }
   .fa-vue { grid-row: 1 / 3; }
   .fa-tete { grid-area: 1 / 2; }
   .fa-mains { grid-area: 2 / 2; align-content: start; }
-  .fa-idees { height: 116px; flex-direction: column; }
-  .fa-idees button { flex: none; height: 56px; }
+  .fa-consignes p { white-space: normal; }
 }

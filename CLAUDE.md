@@ -108,7 +108,7 @@ scripts/lib/vestiaires.mjs les vraies équipes des shards, pour les scripts du m
 scripts/calibrer.mjs       cherche les réglages du moteur contre les repères (scripts/lib/reperes.mjs) ; ne juge rien
 scripts/impact.mjs         mesure chaque effet en paires et écrit js/impacts.js ; ne juge rien
 scripts/lib/paires.mjs     le banc de mesure en paires (check_pouvoirs, impact.mjs, check_chiffres) ; scripts/lib/effets.mjs, le registre des effets chiffrés
-scripts/check_*.mjs        les vérifications (graine, coquille, code mort, cotes, plafond, saison, cartes, pouvoirs, coach, sauvegardes, méta, feuilles, commentaire, terrain, impact, chiffres)
+scripts/check_*.mjs        les vérifications (graine, coquille, code mort, cotes, plafond, saison, cartes, pouvoirs, coach, sauvegardes, méta, feuilles, commentaire, terrain, impact, chiffres, consignes)
 scripts/lib/sauvegardes-18.json des 18-0 gelés par le code d'avant la saison (versions 5 et 9), que check_sauvegardes rejoue
 scripts/mesure_saison.mjs  la courbe de la saison, trois robots sur les mêmes dés (`GRAINES`, `ROBOTS`, `PREMIERE`) ; ne juge rien
 scripts/smoke.mjs          le test de fumée à 390 × 844 (Playwright) : une année, le 18-0, l'exhibition et Sur la Faille ; tout est atteignable, aucune cible sous 44 px, rien à moins de 8 px du bord
@@ -163,7 +163,9 @@ D'ici là, elle dit le code d'aujourd'hui et se respecte.
 **Sur la Faille**
 - La même graine et les mêmes ordres redonnent la même partie ; à égalité, ni le bleu ni le rouge n'a l'avantage ; elle finit — `check_coach`.
 - On mène à moitié : un ordre coûte de la voix, arrive avec un délai, et un joueur presque mort rentre quand même ; un coach qui parle bat un cinq laissé à lui-même — `check_coach`.
-- L'écran ne ment pas : un ordre accepté se fait (envoyés au dragon avant qu'il arrive, ils y sont), un ordre impossible se dit et ne coûte rien ; toucher les coups de l'adjoint bat un cinq laissé à lui-même — `check_coach`.
+- L'écran ne ment pas : un ordre accepté se fait (envoyés au dragon avant qu'il arrive, ils y sont), un ordre impossible se dit et ne coûte rien — `check_coach`.
+- Le rythme : la partie file, ralentit dans un combat à trois ou plus, et s'arrête à chaque **moment** (12 à 26 par partie) sur deux ou trois choix ; y répondre ne coûte pas de voix, et bien répondre gagne plus — `check_consignes`.
+- Une **consigne** tient jusqu'à la suivante, celle du joueur avant celle de l'équipe ; elle change leurs décisions, jamais leurs forces ; aucune n'est la seule bonne — `check_consignes`. Entre tes décisions, le **capitaine** mène la routine.
 - La carte se lit : un champion fait 34 px à l'écran, au téléphone comme à l'ordinateur ; un combat ralentit le temps.
 - Un joueur ne sait que ce que son équipe voit ; le coach d'en face paie sa voix comme toi.
 
@@ -219,7 +221,7 @@ D'ici là, elle dit le code d'aujourd'hui et se respecte.
 - **signé** : un de tes dix joueurs ; le **titulaire** et sa **relève** ; la **fraîcheur** ; le **classeur**, d'où sortent les six premiers ; l'**offre**, les trois joueurs après un gros match gagné.
 - **marché du quart**, **pochette** : ce que les **jetons** 🪙 achètent.
 - **coach** : choisi au départ ; sa **règle** paie des jetons ; ses **pouvoirs** s'ouvrent de quart en quart. **lien d'origine** : des joueurs qui ont joué ensemble pour vrai.
-- **Sur la Faille** : le mode coach en temps réel ; un **ordre**, la **voix** qu'il coûte.
+- **Sur la Faille** : le mode coach en temps réel ; un **ordre**, la **voix** qu'il coûte ; une **consigne**, qui tient ; un **moment**, où la partie s'arrête sur un choix.
 - **médailles** 🏅 : la monnaie du méta, gagnée par les années ; elles achètent les **déblocages** et **ton club** (son nom, sa couleur) ; leur total à vie fait ton **rang**. Les **exigences** 🔺 : après un premier titre, les crans qu'une run monte au départ ; pas « difficulté » à l'écran.
 - **collection** : les joueurs passés chez toi ; une **carte** y a ses **copies** (une par run), qui font son **édition** ; un **album** par split.
 - **trophée** : décerné au bilan d'un split, par une colonne ; **galon** : ce qu'un de tes joueurs a fait chez toi, gravé à sa carte ; **record**, **panthéon** : le meilleur de tes runs.

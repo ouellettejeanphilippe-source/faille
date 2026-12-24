@@ -381,6 +381,11 @@ async function faille() {
   await page.evaluate(() => { window.requestAnimationFrame = f => setTimeout(() => f(performance.now()), 100); });
   await page.click('#coach-jouer');
   await page.waitForSelector('#fa-carte', { timeout: 15000 });
+  await page.clock.runFor(1000);
+  etape('la partie attend ta consigne d\'équipe', (await compte(page, '#fa-moment [data-fa-choix]')) === 5 && /^0:00/.test(await texte(page, '#fa-temps')));
+  await propre('Sur la Faille, la consigne de départ');
+  await page.click('#fa-moment [data-fa-choix="3"]');
+  etape('la consigne d\'équipe tient', /Dragons/.test(await texte(page, '#fa-consignes .on')));
   await page.clock.runFor(4000);
   etape('la partie est partie, tes cinq sous la main', (await compte(page, '#fa-cinq [data-fa-role]')) === 5 && /[1-9]/.test(await texte(page, '#fa-temps')), await texte(page, '#fa-temps'));
   await propre('Sur la Faille');
@@ -398,25 +403,36 @@ async function faille() {
   await page.clock.runFor(300);
   etape('glisser la carte ou toucher la petite montre ailleurs, sans donner d\'ordre', avant !== glissee && glissee !== (await vue()) && (await pips()) === plein);
   await page.click('#fa-pause');
+  await page.click('#fa-cinq [data-fa-role="haut"]');
+  await page.click('#fa-consignes [data-fa-consigne="prudent"]');
+  etape('un joueur a sa consigne à lui', /Prudent/.test(await texte(page, '#fa-consignes .on')) && /🛡️/.test(await texte(page, '#fa-cinq [data-fa-role="haut"]')) && (await pips()) === plein);
+  await propre('Sur la Faille, la consigne d\'un joueur');
   await page.click('#fa-cinq [data-fa-role="milieu"]');
-  await page.click('#fa-carte', { position: { x: 180, y: 180 } });
-  await page.clock.runFor(300);
-  etape('un ordre coûte de la voix', (await pips()) !== plein);
+  // Le regard se pose sur lui, au centre ; on touche à côté.
+  await page.clock.runFor(1500);
   await page.click('#fa-pause');
+  await page.click('#fa-carte', { position: { x: 60, y: 330 } });
+  await page.clock.runFor(300);
+  etape('un ordre coûte de la voix, même en pause', (await pips()) !== plein);
   await page.clock.runFor(200);
   const arret = await texte(page, '#fa-temps');
   await page.clock.runFor(3000);
   etape('la pause arrête la partie', (await texte(page, '#fa-temps')) === arret, arret);
   await page.click('#fa-pause');
   for (let k = 0; k < 2; k++) await page.click('#fa-vite');
-  let idees = 0;
+  let moments = 0, figee = true;
   for (let k = 0; k < 160 && !(await page.$('#fa-fini')); k++) {
     await page.clock.runFor(6000);
-    if (await page.click('#fa-idees button', { timeout: 300 }).then(() => true, () => false)) idees++;
+    if (await page.$('#fa-moment:not([hidden])')) {
+      if (moments < 3) { const avant = await texte(page, '#fa-temps'); await page.clock.runFor(3000); figee = figee && avant === (await texte(page, '#fa-temps')); await propre('Sur la Faille, un moment'); }
+      await page.click('#fa-moment [data-fa-choix="0"]');
+      moments++;
+    }
     if (k % 4 === 0) await page.click('#coach [data-fa-ordre]:not([disabled])', { timeout: 300 }).catch(() => {});
   }
   etape('la partie va jusqu\'à sa fin', await page.$('#fa-fini'), (await texte(page, '#coach')).slice(0, 90));
-  etape('l\'adjoint propose des coups, et ils se touchent', idees > 3, `${idees} suivis`);
+etape('la partie s\'arrête sur un choix, et repart', moments > 5 && figee, `${moments} moments`);
+  etape('la fin rend tes choix et leur suite', (await compte(page, '#coach .fa-suites li')) === moments);
   await propre('Sur la Faille, la fin');
 }
 
