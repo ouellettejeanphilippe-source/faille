@@ -221,7 +221,7 @@ const NASHOR_POUSSE = 2.5;   // le buff du Nashor : les sbires renforcés, le ra
  * (les plaques), et aux autres combats de la phase de lignes. Une ligne qui
  * gagne compte ici plus qu'au moteur d'avant (elle fait les niveaux, l'or, les
  * plaques, la première tour) : le canal y est dosé pour qu'une carte reste dans
- * la borne de sa rareté (check_rogue).
+ * la borne de sa rareté (check_pouvoirs).
  */
 const LIGNE_CANAL = { lignes: 0.7, pression: 3, combats: 0.5 };
 /*
@@ -231,7 +231,7 @@ const LIGNE_CANAL = { lignes: 0.7, pression: 3, combats: 0.5 };
  * dans la borne de sa rareté. Le combat, plus encore : un combat s'y joue
  * échange par échange, et l'écart de puissance compte à chacun (DOSE_COMBAT) ;
  * c'est le canal de l'exécution d'une stratégie, dont le tiers le mieux ajusté
- * reste ainsi sous sa borne (check_rogue). Le confort (un joueur sur son champion) reste entier.
+ * reste ainsi sous sa borne (check_pouvoirs). Le confort (un joueur sur son champion) reste entier.
  */
 const DOSE = 0.85, DOSE_COMBAT = 0.7;
 const ADDITIFS = ['ligne', 'combat', 'objectifs', 'dragons', 'heraut', 'nashor', 'split', 'tardif'];
@@ -261,7 +261,10 @@ const EN_LIGNE = new Set(['duel', 'gank', 'plongee']);
 /**
  * UNE PARTIE. `bleu` et `rouge` : des équipes du moteur ({ nom, cinq, tempo,
  * effets?, pouvoirs? }) ; `effets` : ce que chaque côté ajoute pour cette
- * partie (son repêchage), ou null.
+ * partie (son repêchage), ou null ; `appels` : les cartes jouées en pleine
+ * partie (js/cartes.js), [{ t, camp, effet, duree }] : chacune entre dans les
+ * canaux de son camp à la minute `t`, pour `duree` minutes. Avant `t`, la
+ * partie est la même avec ou sans elle : chaque tour a son dé.
  *
  * Rend la feuille : { moteur: 2, annee, duree, gagnant (0 bleu, 1 rouge),
  * equipes: [{ nom, k, or, tours, dragons, barons, herauts, inhib, plaques,
@@ -281,10 +284,10 @@ const EN_LIGNE = new Set(['duel', 'gank', 'plongee']);
  *   heraut, nashor { camp, vol? }   larves { camp, n }   atakhan { camp }
  *   nexus    { camp }
  */
-export function jouerPartie(bleu, rouge, graine, effets = [null, null]) {
+export function jouerPartie(bleu, rouge, graine, effets = [null, null], appels = []) {
   // UN DÉ PAR TOUR (des nombres aléatoires communs) : chaque tour tire son propre dé de la graine de la partie et de son
   // numéro. Un effet qui change un combat ne décale donc pas les dés des tours suivants : deux parties qui ne diffèrent
-  // que par un canal restent la même partie ailleurs, et la mesure en paires (check_rogue) mesure l'effet, pas le hasard.
+  // que par un canal restent la même partie ailleurs, et la mesure en paires (check_pouvoirs) mesure l'effet, pas le hasard.
   let de = hasard(graine);
   const R = REGLAGES;
   const eqs = [bleu, rouge];
@@ -748,14 +751,22 @@ export function jouerPartie(bleu, rouge, graine, effets = [null, null]) {
     const nous = f.equipes[camp], eux = f.equipes[1 - camp];
     return { phase, bleu: camp === 0, avance: nous.or - eux.or, tours: nous.tours - eux.tours, dragons: nous.dragons - eux.dragons, k: nous.k - eux.k };
   };
+  // Ce qui joue maintenant, par camp : les pouvoirs de la phase, et les appels en cours.
+  const actifs = [[], []];
+  const refaire = t => eqs.forEach((e, camp) => {
+    const enCours = appels.filter(a => a.camp === camp && a.t < t && t <= a.t + a.duree).map(a => a.effet);
+    E[camp] = doser(sommerEffets([e.effets, effets[camp], ...actifs[camp].map(x => x.effet), ...enCours]));
+    P[camp] = puissancesV2(e, E[camp]);
+  });
   const poser = (t, phase) => {
     eqs.forEach((e, camp) => {
-      const actifs = (e.pouvoirs || []).filter(x => x.phase === phase && x.quand(etat(camp, phase)));
-      for (const x of actifs) f.pouvoirs.push({ t, camp, id: x.id });
-      E[camp] = doser(sommerEffets([e.effets, effets[camp], ...actifs.map(x => x.effet)]));
-      P[camp] = puissancesV2(e, E[camp]);
+      actifs[camp] = (e.pouvoirs || []).filter(x => x.phase === phase && x.quand(etat(camp, phase)));
+      for (const x of actifs[camp]) f.pouvoirs.push({ t, camp, id: x.id });
     });
+    refaire(t);
   };
+  // Un tour où un appel commence ou finit.
+  const appelBouge = t => appels.some(a => (a.t < t && t - PAS <= a.t) || (a.t + a.duree < t && t - PAS <= a.t + a.duree));
 
   /* ---- LE REVENU : la ferme de chacun (s'il est en vie), l'or passif de tous ; l'or de l'époque moins ce que les primes en donnent ---- */
   const primesAttendues = T.k * (PRIME + AIDES_MAX) * 1.08 + (T.tours || 4) * 600 + (T.barons || 0) * PRIME_NASHOR * 5 + (X.plaque ? 4 * X.plaque : 0);
@@ -768,6 +779,8 @@ export function jouerPartie(bleu, rouge, graine, effets = [null, null]) {
     tic = Math.max(tic, t - PAS);
     de = hasard(graineDe(graine, t / PAS));
     if (avecPouvoirs && (t === PAS || t === LIGNES_FIN || t === MILIEU_FIN)) poser(t, t === PAS ? 'lignes' : t === LIGNES_FIN ? 'milieu' : 'tardif');
+    const bouge = appels.length > 0 && appelBouge(t);
+    if (bouge) refaire(t);
     // Les inhibiteurs qui repoussent (celui qu'on a refait tomber entre-temps attend sa nouvelle heure).
     while (repousses.length && repousses[0][0] <= t) {
       const [quand, c, l] = repousses.shift();
@@ -795,7 +808,7 @@ export function jouerPartie(bleu, rouge, graine, effets = [null, null]) {
       }
     }
     // Les jeux du tour : la phase de lignes, puis les escarmouches et les combats ; le débit suit les éliminations de l'époque.
-    if (t === PAS || (avecPouvoirs && (t === LIGNES_FIN || t === MILIEU_FIN))) { K = deux('rythme') * R.rythme * (2 * T.k) / D * PAS; pousse = R.tours * deux('siege') * PAS; }
+    if (t === PAS || bouge || (avecPouvoirs && (t === LIGNES_FIN || t === MILIEU_FIN))) { K = deux('rythme') * R.rythme * (2 * T.k) / D * PAS; pousse = R.tours * deux('siege') * PAS; }
     if (t >= SBIRES && t < LIGNES_FIN) {
       // Les duels viennent avec les niveaux : rares avant 3:00, pleins au niveau 6.
       const mur = Math.min(1, Math.max(0, (t - 2) / 4));

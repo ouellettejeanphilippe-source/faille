@@ -8,12 +8,8 @@
  * Rend la liste des fautes visibles à l'écran (« button.mini 36×36 »), une par sélecteur, avec le compte.
  * `EXCEPTIONS` nomme ce qui n'est pas une cible au doigt, et pourquoi.
  */
-export const CIBLE_MIN = 44;
-export const EXCEPTIONS = [
-  // Un en-tête de colonne de chiffres (PJ, K, M, A) : 44 de haut, mais la colonne n'a que la largeur de ses chiffres ;
-  // l'élargir pousserait le tableau hors de l'écran (Cap 82-0 : `.jr-table th[data-tri]`).
-  '.tableau-joueurs [data-tri]',
-];
+const CIBLE_MIN = 44;
+const EXCEPTIONS = [];
 
 export async function ciblesTropPetites(page, { min = CIBLE_MIN, exceptions = EXCEPTIONS } = {}) {
   return page.evaluate(({ min, exceptions }) => {

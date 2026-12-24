@@ -120,7 +120,7 @@ Les réglages, et rien d'autre ne se règle (`REGLAGES`, js/moteur.js) : `force`
 
 **Pour recalibrer** (de nouveaux splits, une règle d'époque de plus) : `node scripts/check_feuilles.mjs` dit quel repère sort ; `REJOUER=4 DECALAGES=0,100 node scripts/calibrer.mjs 300` cherche (une vingtaine de minutes), en partant des réglages de `DEPART` ; on recopie le résultat dans `REGLAGES` et on vérifie sur un troisième jeu de graines. Ce qui porte quoi : la durée, `pousse` et `fin.pente` ; sa dispersion et les parties courtes, `fin.avance` et `fin.base` ; les éliminations, `rythme` ; leur part au gagnant, `nombre` et `boule` ; les tours, `tours` et `pousse` ; l'écart d'or, `ferme`, `emprise` et `boule` ; les favoris, `force` ; le côté, `cote` ; les objectifs, `obj`.
 
-**La vitesse.** Une partie se joue en ~170 µs (le moteur d'avant : ~90 µs), mesuré sur 20 000 parties après échauffement ; `check_rogue` passe d'une demi-minute à un peu plus d'une minute.
+**La vitesse.** Une partie se joue en ~170 µs (le moteur d'avant : ~90 µs), mesuré sur 20 000 parties après échauffement ; `check_pouvoirs` passe d'une demi-minute à un peu plus d'une minute.
 
 ## 5. Le split et les séries
 
@@ -131,7 +131,7 @@ Les réglages, et rien d'autre ne se règle (`REGLAGES`, js/moteur.js) : `force`
 
 ## 6. Les canaux (jalon 3)
 
-Ce qui change une partie (le repêchage des champions, le plan de match, les adjoints en poste, les liens, le coach) passe par **les canaux** (`js/canaux.js`, partagés par les deux moteurs), et par rien d'autre. Une source d'effets est un objet dont chaque clé est un canal ; les sources se somment en un seul endroit (`sommerEffets`), puis chaque canal reste dans sa borne (`BORNES`).
+Ce qui change une partie (le repêchage des champions, les cartes, les pièces du banc, la fatigue, les liens, le coach) passe par **les canaux** (`js/canaux.js`, partagés par les deux moteurs), et par rien d'autre. Une source d'effets est un objet dont chaque clé est un canal ; les sources se somment en un seul endroit (`sommerEffets`), puis chaque canal reste dans sa borne (`BORNES`).
 
 | Canal | Ce qu'il fait | Borne |
 |---|---|---|
@@ -163,61 +163,32 @@ Les trois multiplicatifs touchent la partie entière : chacune des deux équipes
 `js/repechage.js`. Avant chacune de tes séries : l'adversaire bannit tes trois plus joués (le plus joué de chacun de tes cinq, les plus joués d'abord), tu bannis trois champions dans leurs bassins, tu choisis un champion pour chacun de tes cinq dans son **vrai bassin** du split, puis l'adversaire prend, joueur par joueur, son plus joué qui reste. Tu choisis avant lui : prendre son champion fétiche le lui enlève.
 
 - **Le confort.** Sur un champion qu'il a moins joué que son plus joué, un joueur perd 0,6 × (1 − √(ses parties dessus ÷ celles sur son plus joué)) écart type sur toutes ses sous-cotes ; hors de son bassin, 0,6 entier. Sur son plus joué, rien.
-- **La composition.** Les classes des cinq champions (Data Dragon, `data/champions.json`) donnent la forme de la partie, **comptées contre la composition moyenne des vraies équipes**, chacun sur son plus joué : 0,54 assassin, 0,78 tireur, 0,84 tank, 1,27 mage, 0,85 combattant, 0,73 soutien (`REFERENCE`, mesurée sur les 281 équipes des Mondiaux ; `check_rogue` la remesure). Une composition ordinaire ne change rien.
+- **La composition.** Les classes des cinq champions (Data Dragon, `data/champions.json`) donnent la forme de la partie, **comptées contre la composition moyenne des vraies équipes**, chacun sur son plus joué : 0,54 assassin, 0,78 tireur, 0,84 tank, 1,27 mage, 0,85 combattant, 0,73 soutien (`REFERENCE`, mesurée sur les 281 équipes des Mondiaux ; `check_pouvoirs` la remesure). Une composition ordinaire ne change rien.
 - Les séries où tu ne joues pas n'ont pas de repêchage : chacun y prend son plus joué, ce qui est la partie calibrée.
 
-## 8. Le rogue, mesuré en paires
+## 8. Les cartes de match et le banc, mesurés en paires
 
-`js/rogue.js`, repris de Cap 82-0. Les **jetons** ne se gardent pas : ils se recomptent des résultats (20 au départ, 4 par série gagnée, 1 par série perdue, 20 par ronde de séries gagnée) moins les achats. Le plan de jeu de quinze cartes et ses packs sont partis à la version 9 (Cap 82-0, la V13-2 ; la Q1) : ses meilleures idées sont des styles d'adjoint.
+**Un appel.** `jouerPartie(a, b, graine, effets, appels)` : une carte est un appel `{ camp, a, duree, effet }` — ses canaux s'ajoutent à ceux de l'équipe de la minute `a` à `a + duree`. Chaque tour du moteur tire d'un dé à lui, posé par la graine et le tour : ce qui est joué avant l'appel ne change donc jamais, et la partie s'arrête à 0, 7, 14 et 24 minutes sans qu'on la garde en mémoire. On la rejoue, avec un appel de plus.
 
-**La mesure en paires** (`check_rogue`) : la même ligue de dix vraies équipes jouée sous la même graine, l'effet donné aux équipes paires puis aux impaires ; pour chaque équipe, ses victoires avec l'effet moins ses victoires sans. Douze ligues, 120 paires par mesure. La forme se lit sur les parties d'une équipe traitée contre une qui ne l'est pas, comparées aux mêmes parties sans aucun effet.
+**La mesure** (`check_cartes`) : la même partie, entre vraies équipes, avec et sans la carte, sur les mêmes graines ; l'écart est en points de victoire (100 parties, tant de gagnées de plus). Les deux cinq y sont un peu loin de leurs champions (−0,25 de confort), comme dans la saison. Mesuré le 24 décembre 2026 : de +1 à +6 points selon le coût, bornes de 9, 14 et 19 points pour un, deux et trois appels ; chaque intention coûte de 0,6 à 1,9 point, et la carte qui la contre en rend plus. Une pièce au sommet vaut entre 0,5 et 12 points ; les cinq plus fortes ensemble, +17 (borne : 32).
 
-**La main de ton coach** (`js/adjoints.js`, la V22 de Cap 82-0). Un adjoint est un style : un canal qui donne, un qui coûte, jamais en héraut (une époque ne le connaît pas, § 10). Deux par coach. Posté, il joue un séjour de 3 journées (4 s'il rejoint son coach), puis se repose 4 : il ne joue jamais plus de la moitié des parties. Ses canaux s'ajoutent à ceux de ton cinq le temps de son séjour.
+**La saison** (`mesure_saison`, 64 graines, première année) : le robot malin gagne le Mondial 6 fois sur 64 et 63 % de ses gros matchs ; le même sans ses cartes, 52 % (48 graines).
 
-**Les bornes**, par split de 18 parties. Un adjoint, posté à chaque partie puis ramené à la part des parties qu'il peut jouer, reste sous la borne d'une peu commune de Cap 82-0 ramenée à un split (± 0,33 victoire), cadeau comme piège, et se voit sur sa signature. Mesuré le 3 novembre 2026 : de 0 à +0,16 victoire à sa part des parties. Les signatures, par partie où il est en poste : la plongée +3,7 éliminations dans la partie, les escarmouches +2,2, le maître des dragons +0,5 dragon de plus que l'adversaire, la vision −1,3 élimination, le gardien du tardif +1,3 min, la ferme −1,8 élimination, l'ingénieur +0,65 tour de plus, le finisseur −0,6 min. Un lien d'origine reste sous la borne de sa rareté (0,6 victoire pour une commune, 1 pour une peu commune). Le repêchage automatique des deux côtés ne penche pas (± 0,6) ; trois bannissements valent quelque chose sans tout décider (de 0,2 à 1,5).
+## 9. Les liens d'origine
 
-**Avant la version 9** (gardé ici pour l'histoire) : quinze cartes de partie, trois au plan, des packs de cartes. Mesuré le 30 octobre 2026, les rares rapportaient de 0,2 à 0,4 victoire par saison et changeaient la partie de deux à cinq éliminations ; la méta du tournoi montait à 1,35 victoire. Le robot attentif les mettait toutes au plan, et elles lui donnaient de la force.
+Les **liens d'origine** (`LIENS`, js/rogue.js, repris des « liens » de LoL Esports Manager) récompensent les joueurs de ton cinq qui ont joué ensemble pour vrai : le duo bas-soutien ou milieu-jungle d'un même vestiaire, trois d'un même vestiaire, trois aux couleurs d'un même club. Une vraie équipe a déjà les siens dans la partie calibrée ; un lien rend à ton cinq une part de ce qu'elle a. Chacun passe par les canaux, comme une carte, et `check_pouvoirs` le mesure en paires à sa rareté : de +0,03 à +0,13 victoire par saison, l'ordre de grandeur des cartes peu communes.
 
-## 9. Les liens d'origine et l'entraînement (jalon 4)
+## 10. L'intention de l'adversaire
 
-Les **liens d'origine** (`LIENS`, js/rogue.js, repris des « liens » de LoL Esports Manager) récompensent les joueurs de ton cinq qui ont joué ensemble pour vrai : le duo bas-soutien ou milieu-jungle d'un même vestiaire, trois d'un même vestiaire, trois aux couleurs d'un même club. Une vraie équipe a déjà les siens dans la partie calibrée ; un lien rend à ton cinq une part de ce qu'elle a. Chacun passe par les canaux, comme une carte, et `check_rogue` le mesure en paires à sa rareté : de +0,03 à +0,13 victoire par saison, l'ordre de grandeur des cartes peu communes.
+À chaque arrêt d'un gros match, l'adversaire annonce ce qu'il prépare (`INTENTIONS`, js/cartes.js) : cinq intentions, chacune sur ses canaux. Celle qui vient est tirée de la graine de la partie ; son **identité** (l'objectif qu'une vraie équipe prenait le plus au-dessus de son split) lui revient plus souvent. Une carte qui la contre lui enlève les trois quarts de son effet. Les vraies équipes n'ont aucun autre effet : elles sont la calibration.
 
-L'**entraînement** (js/gestion.js) ne crée aucun canal : un champion entraîné entre au bout du bassin du joueur, compté pour le quart de son plus joué (`ENTRAINEMENT.part`). Le confort le lit comme les autres : il coûte −0,3 écart type, entre ses vrais champions et le hors-bassin (−0,6). `check_gestion` vérifie qu'il tombe là. L'écran le dit « entraîné », jamais en parties.
-
-## 10. Le plan de match (jalon 8, P4)
-
-`js/strategie.js` `PLANS`. Comme la V17 de Cap 82-0 : *un plan change la forme du match, pas sa force*. Avant chaque partie, ton cinq choisit ce qu'il priorise, ou joue sa partie ; la décision dure jusqu'à la suivante et se change avant chaque partie, séries comprises (la Boîte, Ce soir, le Cinq). Six plans : le contrôle des dragons, le héraut et les tours, pousser en solitaire, les combats à cinq, l'agression précoce, jouer pour le tardif.
-
-- **Chaque plan paie ce qu'il donne.** Son gain et son prix passent par les canaux (§ 6) ; ni le gain ni le prix ne suivent tes joueurs. Le prix de chacun est réglé pour que le plan vaille zéro victoire, joué à chaque partie, sur 96 ligues d'essai (graines 4000) ; l'erreur type d'un banc de 48 ligues est d'environ ±0,07 victoire par split (l'écart type d'une ligue à l'autre, 0,5).
-- **Aucun prix dans un canal qu'une époque ne connaît pas.** Le contrôle des dragons et le tardif payaient en héraut : avant 2016, le prix était gratuit, et le plan valait plus tôt que tard (de −0,3 à 0 victoire d'un banc à l'autre). Le dragon paie maintenant au Nashor et au haut de la carte, le tardif à la phase de lignes. Le héraut, lui, ne se joue que dans une partie qui en a un : l'année d'une partie est celle des deux époques mêlées (`anneeEntre`, comme `regles`).
-- **Le Nashor n'a plus son plan.** Mesuré contre 184 adversaires, il n'était le meilleur contre aucun, et il doublait le tardif, qui le prend.
-- **Le plan suit l'adversaire du soir.** `js/partie.js` pose les canaux du plan pour la partie de la journée, dans l'année de cette partie ; au banc de mesure, `planSurLeBanc` (scripts/lib/effets.mjs) les pose série par série de la même façon.
-
-**Mesuré** (`check_plan_de_match`) : ta partie ne change rien et un plan ne laisse rien derrière lui ; joué à chaque partie, chacun reste sous la borne d'une commune de Cap 82-0 ramenée à un split (±0,22 victoire) ; chacun se voit sur sa signature, là où il se joue (+0,5 dragon, +0,25 héraut, +0,45 tour, +0,9 élimination dans la partie, −0,65 min, +2 min) ; et aucun ne domine. Ton cinq, Team Vitality du Mondial 2018 (une vraie équipe du milieu, d'une époque à héraut), contre 184 adversaires depuis 2016 : chaque plan y était le meilleur contre 11 à 46 d'entre eux, et tous valaient moins de ±0,1 victoire en moyenne. Le juge garde huit de ces adversaires, un favori, un faible et un témoin par plan, et demande que chaque plan soit le meilleur (au bruit près) contre au moins un, et aucun contre tous.
-
-**Ce que l'écran en dit** : ce qu'il fait, ce qu'il donne et ce qu'il coûte, puis ce qu'il change sur la feuille, mesuré en paires (`plan:*` dans js/impacts.js, § 8). Le robot attentif lit le moteur à la première rencontre d'un adversaire, comme celui de Cap 82-0 : chaque plan contre sa partie, 40 parties en paires, et il garde celui qui rend le plus, sa partie si aucun ne rend.
-
-**Les vraies équipes jouent leur vraie partie** : aucun plan ne s'ajoute à elles (elles sont la calibration). Leur **identité** se lit sur leurs vraies parties, l'objectif qu'elles prenaient le plus au-dessus de la moyenne de leur split, et Ce soir la dit.
-
-### Avant la version 8 : la stratégie au fit (jalon 5)
-
-Partie à la version 9 : une partie d'avant se rejoue avec les plans d'aujourd'hui (la Q10). Mesuré au jalon 8 (`check_profondeur`) : elle donnait de la force à qui avait les bons joueurs, de +0,7 à +2,1 victoires par split au tiers le mieux ajusté, et le robot attentif la jouait toujours.
-
-`js/strategie.js`. Le plan de match de ton cinq, au centre du split : sept stratégies — le contrôle des dragons, jouer autour du Nashor, le héraut et les tours, pousser en solitaire, les combats à cinq, l'agression précoce, jouer pour le tardif. Chacune **demande** des joueurs (trois rôles et un axe chacun : un jungler d'objectifs, un haut qui gagne sa ligne…), et son **fit** est la moyenne de ces sous-cotes, jugées dans le split de chaque joueur. Comme les systèmes de Cap 82-0 :
-
-- son **gain** (ses canaux : la priorité sur un objectif, la pression de côté, le rythme…) suit le fit : la moitié à fit nul, une fois et demie sur mesure, rien à contre-emploi marqué ;
-- son **prix** se paie toujours (céder un autre objectif, une ligne plus faible…) ;
-- son **exécution** : un plan que tes joueurs savent jouer rend l'équipe meilleure au combat, un plan à contre-emploi la défait (de −0,25 à +0,5 écart type, nulle à fit nul).
-
-Le fit se dit en mots, comme un badge (Sur mesure, Bon fit, Fit moyen, À contre-emploi ; ✓ ≈ ✗ par demande), jamais en cote.
-
-**Mesuré en paires** (`check_rogue`) : chaque équipe traitée joue la stratégie avec SES joueurs ; le tiers le mieux ajusté y gagne de 0,5 à 2,5 victoires par saison, le tiers le moins bien ajusté y perd (0 ou moins), et chacune se voit sur sa propre signature (les dragons, le Nashor, les hérauts, les tours que l'équipe prend de plus que l'autre ; la durée ; les objectifs). Mesuré le 30 octobre 2026, sur le moteur d'aujourd'hui : le tiers le mieux ajusté gagne de +0,73 (jouer autour du Nashor) à +2,05 (pousser en solitaire) ; le moins bien ajusté perd de −0,43 (le contrôle des dragons) à −0,83 (pousser en solitaire). L'écart est plus grand qu'au moteur d'avant (+0,5 à +1,1, puis 0 à −0,4) : un plan joue sur plus de prises (les plaques, la poussée, la bataille d'un objectif préparée), et le fit y compte plus. Une lecture a un bruit d'environ ± 0,3 victoire par tiers (40 équipes) : d'autres ligues d'essai donnent jusqu'à 2,5 pour pousser en solitaire et l'agression précoce, et des shards rebâtis (les sorts de chacun, le Mondial 2023 complété) 2,2 pour le tardif — d'où `DOSE_COMBAT` et `PREPARE` (§ 6), qui gardent les deux jeux de shards dans leurs bornes.
+Les plans de match et la stratégie au fit, d'avant la saison, sont partis avec l'ancien Rogue (l'historique est dans git).
 
 ## 11. Les pouvoirs du coach, phase par phase (jalon 6)
 
 Repris du coach-personnage de Cap 82-0 (sa V21) : un pouvoir **lit ce qui est déjà joué** et **frappe une phase**. Une partie a trois phases : la phase de lignes (jusqu'à `LIGNES_FIN`, 14 min), le milieu de partie (jusqu'à `MILIEU_FIN`, 25 min), la fin de partie. Au début d'une phase, chaque pouvoir de l'équipe lit son état — son côté, son avance d'or, ses tours et ses dragons de plus que l'autre — et, si sa condition tient, ajoute ses effets aux canaux de l'équipe le temps de la phase ; les puissances et les débits se refont. Un pouvoir ne tire aucun dé : celui qui ne joue pas laisse la partie telle quelle, et une équipe sans pouvoir joue la partie calibrée. La feuille garde ceux qui ont joué (`feuille.pouvoirs`) ; le direct les dit.
 
-Chaque coach en a trois, ouverts aux niveaux 1, 3 et 5 du coach-personnage ; chacun joue à peu près une partie sur deux, et fort quand il joue :
+Chaque coach en a trois ; un au premier quart de l'année, deux au milieu, les trois au dernier ; chacun joue à peu près une partie sur deux, et fort quand il joue :
 
 | Coach | I | II | III |
 |---|---|---|---|
@@ -226,9 +197,8 @@ Chaque coach en a trois, ouverts aux niveaux 1, 3 et 5 du coach-personnage ; cha
 | ⏳ Le patient | La ferme : en lignes, du côté rouge | L'endurance : en fin, en retard à l'or | Le dernier mot : en fin, à 4 000 d'or ou moins |
 | 🏰 L'assiégeant | Le siège : au milieu, autant de tours ou plus | Le héraut au front : en lignes, du côté bleu | La percée : en fin, en avance à l'or |
 
-**Mesuré en paires** (`check_rogue`, le 30 octobre 2026, sur le moteur d'aujourd'hui) : chaque pouvoir seul reste sous 1,5 victoire par saison (de +0,02 à +0,43), joue dans 25 à 75 % des parties (de 26 à 66 %), et se voit sur sa signature les parties où il joue — la traque +1,36 élimination, la curée −1,58 min, le carnage +2,56 éliminations, le contrôle du fleuve +0,27 dragon de plus que l'adversaire, la vision du héraut +0,20 héraut, l'appel du Nashor +0,20 Nashor, la ferme −1,19 élimination, l'endurance +3,32 min, le dernier mot +2,40 éliminations, le siège +0,34 tour, le héraut au front +0,16 héraut, la percée −2,35 min. Les trois ensemble (le palier III) restent sous 2,5 victoires : de +0,53 (le stratège) à +0,82 (le patient).
+**Mesuré en paires** (`check_pouvoirs`, le 30 octobre 2026, sur le moteur d'aujourd'hui) : chaque pouvoir seul reste sous 1,5 victoire par saison (de +0,02 à +0,43), joue dans 25 à 75 % des parties (de 26 à 66 %), et se voit sur sa signature les parties où il joue — la traque +1,36 élimination, la curée −1,58 min, le carnage +2,56 éliminations, le contrôle du fleuve +0,27 dragon de plus que l'adversaire, la vision du héraut +0,20 héraut, l'appel du Nashor +0,20 Nashor, la ferme −1,19 élimination, l'endurance +3,32 min, le dernier mot +2,40 éliminations, le siège +0,34 tour, le héraut au front +0,16 héraut, la percée −2,35 min. Les trois ensemble (le palier III) restent sous 2,5 victoires : de +0,53 (le stratège) à +0,82 (le patient).
 
-**Le personnage** (version 4) : le coach, choisi au départ, gagne de l'expérience — 1 par série gagnée, 2 par ronde de séries gagnée, 3 pour un titre — recomptée des résultats comme les jetons (la couleur des cartes est partie avec le plan de jeu, à la version 9). Ses niveaux (à 0, 8, 20, 36 et 56 points) ouvrent ses pouvoirs aux niveaux 1, 3 et 5 ; aux niveaux 2 et 4, un **talent** fait grandir un pouvoir de moitié (chaque canal de moitié plus loin du neutre, toujours dans sa borne). Mesuré en paires : un pouvoir grandi reste sous 2,5 victoires (de −0,03 à +0,78) et se voit encore sur sa signature ; le personnage complet (niveau 5, deux talents) reste sous 4 victoires, de +0,58 (le stratège) à +1,02 (l'agresseur) — un coach change la forme d'une partie bien plus que sa force.
 
 ## 12. Le direct et le sommaire
 
@@ -243,7 +213,7 @@ Le direct tient dans un écran de 390 × 844 : le pointage, la carte, les dix jo
 
 ## 13. Annexe : le moteur d'avant la version 6, gelé
 
-`js/moteur-v1.js` : le moteur tel qu'il était le 30 octobre 2026, au tirage près, sans aucun réglage. Une partie de Rogue est un journal d'actions rejoué sous sa graine (js/partie.js) : les sauvegardes v ≤ 5 jouent ce moteur-là (`moteur: 1` à la création de leur split), et `check_gestion` le prouve deux fois : 75 parties jouées par le code d'avant, gelées avec les six vraies équipes qui les ont jouées et l'empreinte de chacune (`scripts/lib/moteur-v1.json`, sans les shards : une donnée corrigée à Leaguepedia n'y change rien), et une run de la version 5 gelée avec l'empreinte de ses parties (`scripts/lib/partie-v5.json`), qui tire ses joueurs des shards et ne se juge que sur ceux où elle a été gelée (leur empreinte, `shards`). Le direct et le commentateur lisent encore ses feuilles (`check_terrain` et `check_commentaire` jouent une ligue de chaque moteur).
+`js/moteur-v1.js` : le moteur tel qu'il était le 30 octobre 2026, au tirage près, sans aucun réglage. Une partie est un journal d'actions rejoué sous sa graine (js/partie.js) : les sauvegardes v ≤ 5 jouent ce moteur-là (`moteur: 1` à la création de leur split), et `check_sauvegardes` le prouve deux fois : 75 parties jouées par le code d'avant, gelées avec les six vraies équipes qui les ont jouées et l'empreinte de chacune (`scripts/lib/moteur-v1.json`, sans les shards : une donnée corrigée à Leaguepedia n'y change rien), et des 18-0 de la version 5 gelés avec leur classement (`scripts/lib/sauvegardes-18.json`), qui tirent leurs joueurs des shards et ne se jugent que sur ceux où elle a été gelée (leur empreinte, `shards`). Le direct et le commentateur lisent encore ses feuilles (`check_terrain` et `check_commentaire` jouent une ligue de chaque moteur).
 
 ### Le principe d'alors : une partie par événements
 

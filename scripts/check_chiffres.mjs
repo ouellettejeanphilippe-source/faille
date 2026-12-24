@@ -2,18 +2,17 @@
  * CE QUE L'ÉCRAN ANNONCE ÉGALE CE QUE LE MOTEUR JOUE (Cap 82-0, scripts/check_chiffres.mjs ; docs/parite-cap82.md B1).
  *
  * La table js/impacts.js a été mesurée sur ses ligues à elle (scripts/impact.mjs). Ce script remesure chaque effet en
- * paires sur d'autres ligues — celles de check_rogue — et juge chaque ligne que l'écran dit (js/impact.js `chiffresDe`) :
+ * paires sur d'autres ligues — d'autres graines — et juge chaque ligne que l'écran dit (js/impact.js `motsDeStats`) :
  * la remesure tombe à `Z` erreurs types de la table (les deux erreurs, sommées, chacune comptée par ligue), et
  * jamais nettement de l'autre côté de zéro.
  *
- * POURQUOI QUATRE ERREURS TYPES. Le juge pose environ deux cents questions d'un coup (une par ligne dite) : à trois
- * erreurs types chacune, il crierait par hasard quatre fois sur dix. Quatre, c'est la correction de Bonferroni pour
- * deux cents lignes à 1 % pour tout le juge : un rouge y est une vraie différence, pas un tirage.
+ * POURQUOI QUATRE ERREURS TYPES. Le juge pose une question par ligne dite : à deux ou trois erreurs types, il crierait par
+ * hasard. Un rouge doit y être une vraie différence, pas un tirage.
  *
  *   node scripts/check_chiffres.mjs            (une demi-minute, LIGUES=12)
  */
 import { IMPACTS } from '../js/impacts.js';
-import { impactDe, chiffresDe } from '../js/impact.js';
+import { impactDe, motsDeStats } from '../js/impact.js';
 import { lireSplits } from './lib/vestiaires.mjs';
 import { banc, impactDe as mesureDe } from './lib/paires.mjs';
 import { effetsAChiffrer } from './lib/effets.mjs';
@@ -32,7 +31,7 @@ for (const e of effetsAChiffrer()) {
   if (!IMPACTS[e.cle]) continue;
   const ici = mesureDe(mesurer(e.opts));
   const table = impactDe(e.cle);
-  for (const l of chiffresDe(e.cle, { max: 7 })) {
+  for (const l of motsDeStats(table, 7)) {
     jugees++;
     const [t, set] = table[l.cle], [r, ser] = ici[l.cle];
     const tolerance = Z * Math.hypot(set, ser);

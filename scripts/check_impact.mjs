@@ -14,7 +14,7 @@
  *   node scripts/check_impact.mjs
  */
 import { IMPACTS, MOTEUR_MESURE } from '../js/impacts.js';
-import { impactDe, motsDeStats, chiffresDe, phraseDe, PAS, BRUIT } from '../js/impact.js';
+import { impactDe, motsDeStats, PAS, BRUIT } from '../js/impact.js';
 import { lireSplits } from './lib/vestiaires.mjs';
 import { banc, STATS_DE_LA_FEUILLE } from './lib/paires.mjs';
 import { effetsAChiffrer, empreinteDuMoteur } from './lib/effets.mjs';
@@ -44,7 +44,7 @@ const fautes = [];
 let dites = 0, muets = [];
 for (const e of effets) {
   const d = impactDe(e.cle);
-  const lignes = chiffresDe(e.cle, { max: 7 });
+  const lignes = motsDeStats(d, 7);
   if (!lignes.length) muets.push(e.cle);
   for (const l of lignes) {
     dites++;
@@ -53,7 +53,6 @@ for (const e of effets) {
     if ((m > 0) !== l.txt.startsWith('+')) fautes.push(`${e.cle} : le signe de « ${l.txt} » contre ${m}`);
     if (Math.abs(m) < PAS[l.cle] || Math.abs(m) < BRUIT * se) fautes.push(`${e.cle} : « ${l.txt} » sous le bruit (${m} ± ${se})`);
   }
-  if (/%|victoire/i.test(phraseDe(e.cle))) fautes.push(`${e.cle} : ${phraseDe(e.cle)}`);
 }
 exiger('les mots : jamais un « % » ni une victoire, le bon signe, rien sous le bruit', !fautes.length, fautes.slice(0, 4).join(' · ') || `${dites} lignes dites`);
 // Le plus fort d'abord, et seulement ce qui dépasse le bruit.

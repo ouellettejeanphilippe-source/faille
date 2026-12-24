@@ -55,8 +55,8 @@ const puce = (champions, c, attrs, etat, legende) => {
   return `<button class="champ${etat ? ` ${etat}` : ''}" ${attrs}>${src ? `<img src="${src}" alt="" loading="lazy">` : '<span class="ico-vide"></span>'}<small>${esc(c)}${legende ? ` · ${legende}` : ''}</small></button>`;
 };
 
-/** L'écran entier. `champions` : data/champions.json. */
-export function ecranRepechage(L, d, champions) {
+/** L'écran entier. `champions` : data/champions.json ; `s` : la série où la partie se joue. */
+export function ecranRepechage(L, d, champions, s) {
   const moi = L.equipes[0];
   const interdits = new Set([...d.contreMoi, ...d.bans]);
   const leurs = choixParDefaut(d.eux, new Set([...interdits, ...Object.values(d.choix).filter(c => c !== HORS)]));
@@ -69,9 +69,8 @@ export function ecranRepechage(L, d, champions) {
   const lignesMoi = R5.map(r => {
     const j = moi.cinq[r];
     const ailleurs = new Set(R5.filter(x => x !== r).map(x => d.choix[x]));
-    // Un champion entraîné (js/gestion.js) se dit « entraîné », jamais en parties.
-    const puces = j.bassin.map(([c, pj, v, entr]) => puce(champions, c, `data-role="${r}" data-champ="${esc(c)}"${interdits.has(c) ? ' disabled' : ''}`,
-      interdits.has(c) ? 'banni' : d.choix[r] === c ? 'choisi' : ailleurs.has(c) ? 'ailleurs' : '', entr ? 'entraîné' : `${pj} · ${v}-${pj - v}`)).join('');
+    const puces = j.bassin.map(([c, pj, v]) => puce(champions, c, `data-role="${r}" data-champ="${esc(c)}"${interdits.has(c) ? ' disabled' : ''}`,
+      interdits.has(c) ? 'banni' : d.choix[r] === c ? 'choisi' : ailleurs.has(c) ? 'ailleurs' : '', `${pj} · ${v}-${pj - v}`)).join('');
     return `<li class="repe-joueur"><span class="repe-qui"><b>${esc(j.n)}</b><small>${ROLES[r]}</small></span><span class="repe-puces">${puces || '<small>Hors de son bassin : tout est pris.</small>'}</span></li>`;
   }).join('');
   // Le confort : qui joue loin de son plus joué, en vraies parties.
@@ -85,9 +84,8 @@ export function ecranRepechage(L, d, champions) {
   // Ta composition, en vraies stats de partie : chaque classe de plus ou de moins que la référence, au prix mesuré d'une classe (js/impacts.js).
   const n = classesDe(d.choix, champions.classes);
   const forme = motsDeStats(impactCompose(Object.keys(REFERENCE).map(cl => [`classe:${cl}`, n[cl] - REFERENCE[cl]]))).map(x => x.txt);
-  const s = L.series && [...L.series.rondes.flat()].find(x => x.cle === d.cle);
-  const nous = s && s.a === 0 ? 0 : 1;
-  const ou = s ? `<p class="mandat">Partie ${s.parties.length + 1} de ${s.bo} · ${s.v[nous]}-${s.v[1 - nous]}. Un repêchage avant chaque partie ; ta stratégie se change à l'Effectif entre deux.</p>` : '';
+  const nous = s.a === 0 ? 0 : 1;
+  const ou = s.bo > 1 ? `<p class="mandat">Partie ${s.parties.length + 1} de ${s.bo} · ${s.v[nous]}-${s.v[1 - nous]}.</p>` : '';
   return `<h2>Repêchage · contre ${esc(d.eux.nom)}</h2>${ou}
     <p class="sous">Ils te bannissent : ${d.contreMoi.map(esc).join(', ') || 'rien'}.</p>
     <h3>Tes bannissements · ${d.bans.length}/${BANS}</h3>
@@ -96,5 +94,5 @@ export function ecranRepechage(L, d, champions) {
     <p class="sous">Tu choisis avant eux : prendre leur champion fétiche le leur enlève.</p>
     <ul class="repe-liste">${lignesMoi}</ul>
     <p class="etat">${forme.length ? `Ta composition : ≈ ${forme.map(esc).join(' · ')} par partie.` : 'Une composition ordinaire : rien de net sur la feuille.'}${malaises.length ? `<br>Moins à l'aise : ${malaises.join(' ; ')}.` : ''}</p>
-    <div class="actionbar"><button id="repe-jouer" class="go">${s ? `Jouer la partie ${s.parties.length + 1}` : 'Jouer la série'}</button><button id="repe-auto">Automatique</button></div>`;
+    <div class="actionbar"><button id="repe-jouer" class="go">${s.bo > 1 ? `Jouer la partie ${s.parties.length + 1}` : 'Jouer la partie'}</button><button id="repe-auto">Automatique</button></div>`;
 }

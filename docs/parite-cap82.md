@@ -1,5 +1,7 @@
 # La parité avec Cap 82-0 — l'index des systèmes
 
+> **Périmé depuis le 24 décembre 2026.** Cap 82-0 a refait son Rogue (la saison de la V30, le match à cartes de la V35 à la V40), et Faille l'a suivi : `docs/refonte-saison.md`. Les colonnes « Faille » des sections B à I décrivent l'ancien Rogue ; ses fichiers (`adjoints.js`, `boutique.js`, `bureau.js`, `depart.js`, `deposer.js`, `strategie.js`) et ses juges sont partis. À refaire par `/parite`.
+
 > **Rétro-documenté à partir du code.** Écrit le 2 novembre 2026 par la commande `/parite`, adaptée de `/reverse-document`, `/map-systems` et `/adopt` de Claude-Code-Game-Studios (Donchitos, licence MIT : https://github.com/Donchitos/Claude-Code-Game-Studios).
 >
 > **Les versions lues** : Cap 82-0 à `26540d0` (version 3.2.14, la V23 en cours) ; Faille à `4ea335a` (le 30 oct.). **Relu le 2 nov. au soir** à `a482ceb` : trois tranches de la V23 livrées depuis — G1 (les finis), B (les choix deviennent des cartes), E (les histoires ont des suites et des rares) ; restent chez Cap 82-0 A2, D et F.

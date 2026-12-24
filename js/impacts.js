@@ -2,59 +2,16 @@
  * L'IMPACT DE CHAQUE EFFET, MESURÉ EN PAIRES — écrit par scripts/impact.mjs, ne pas éditer à la main.
  *
  * Par partie, à l'équipe qui porte l'effet : ses éliminations (elim), ses morts, ses dragons, ses Nashor, ses hérauts,
- * ses tours, la durée en minutes ; chaque chiffre [moyenne, erreur type]. Un pouvoir se lit les parties où il joue
- * (joue : leur part) ; un plan de match, les parties où il se joue.
- * 40 ligues d'essai, 70466 parties mesurées. js/impact.js le dit à l'écran ; check_impact juge que la table
+ * ses tours, la durée en minutes ; chaque chiffre [moyenne, erreur type].
+ * 40 ligues d'essai, 12000 parties mesurées. js/impact.js le dit à l'écran ; check_impact juge que la table
  * est à jour (MOTEUR_MESURE, les signatures), check_chiffres qu'elle égale ce que le moteur joue.
  */
-export const MOTEUR_MESURE = 1776950056;
+export const MOTEUR_MESURE = 3160229717;
 export const IMPACTS = {
-  "adjoint:plongee": {"sig":2137398933,"n":2000,"d":{"elim":[1.741,0.136],"morts":[1.189,0.126],"dragons":[-0.05,0.026],"nashor":[0.012,0.015],"herauts":[0.008,0.012],"tours":[0.203,0.061],"duree":[-1.035,0.115]}},
-  "adjoint:escarmouches": {"sig":2810806181,"n":2000,"d":{"elim":[1.176,0.107],"morts":[0.826,0.117],"dragons":[-0.046,0.019],"nashor":[0.01,0.015],"herauts":[-0.008,0.008],"tours":[-0.006,0.054],"duree":[-0.653,0.139]}},
-  "adjoint:dragons": {"sig":2037280291,"n":2000,"d":{"elim":[0.173,0.042],"morts":[-0.167,0.04],"dragons":[0.239,0.016],"nashor":[-0.006,0.006],"herauts":[0.007,0.002],"tours":[0.065,0.023],"duree":[-0.008,0.051]}},
-  "adjoint:vision": {"sig":924083422,"n":2000,"d":{"elim":[-0.631,0.085],"morts":[-0.95,0.109],"dragons":[0.103,0.021],"nashor":[0.052,0.015],"herauts":[0.004,0.007],"tours":[0.086,0.051],"duree":[0.503,0.124]}},
-  "adjoint:tardif": {"sig":431419928,"n":2000,"d":{"elim":[0.335,0.083],"morts":[0.364,0.058],"dragons":[0.053,0.022],"nashor":[0.1,0.011],"herauts":[-0.005,0.005],"tours":[0.052,0.041],"duree":[0.861,0.113]}},
-  "adjoint:ferme": {"sig":1621222075,"n":2000,"d":{"elim":[-0.832,0.097],"morts":[-1.15,0.106],"dragons":[0.124,0.024],"nashor":[0.072,0.016],"herauts":[0.005,0.01],"tours":[0.212,0.047],"duree":[0.658,0.131]}},
-  "adjoint:ingenieur": {"sig":4278354277,"n":2000,"d":{"elim":[-0.738,0.101],"morts":[-0.327,0.103],"dragons":[-0.107,0.019],"nashor":[-0.048,0.016],"herauts":[-0.014,0.009],"tours":[0.326,0.061],"duree":[-1.284,0.118]}},
-  "adjoint:finisseur": {"sig":1761392179,"n":2000,"d":{"elim":[-0.062,0.052],"morts":[-0.4,0.049],"dragons":[-0.048,0.016],"nashor":[-0.013,0.011],"herauts":[0,0.003],"tours":[0.064,0.031],"duree":[-0.632,0.077]}},
-  "lien:duoBas": {"sig":2808183675,"n":2000,"d":{"elim":[0.158,0.049],"morts":[-0.099,0.049],"dragons":[0.036,0.011],"nashor":[0.016,0.008],"herauts":[0.008,0.004],"tours":[0.113,0.029],"duree":[0.068,0.059]}},
-  "lien:duoCentre": {"sig":1236250347,"n":2000,"d":{"elim":[0.673,0.103],"morts":[0.51,0.088],"dragons":[-0.021,0.019],"nashor":[0.001,0.015],"herauts":[0.004,0.006],"tours":[0.029,0.049],"duree":[-0.409,0.106]}},
-  "lien:vestiaire": {"sig":2655522752,"n":2000,"d":{"elim":[0.101,0.028],"morts":[-0.042,0.023],"dragons":[0.011,0.004],"nashor":[0.012,0.004],"herauts":[0.001,0.001],"tours":[0.047,0.014],"duree":[0.072,0.034]}},
-  "lien:couleurs": {"sig":3314843388,"n":2000,"d":{"elim":[0.041,0.017],"morts":[-0.011,0.014],"dragons":[0.013,0.003],"nashor":[0.007,0.003],"herauts":[0.004,0.001],"tours":[0.021,0.01],"duree":[0.022,0.018]}},
-  "pouvoir:traque": {"sig":3535944341,"n":1000,"joue":0.5,"d":{"elim":[1.173,0.207],"morts":[0.227,0.149],"dragons":[0.054,0.038],"nashor":[0.041,0.025],"herauts":[0.032,0.017],"tours":[0.328,0.101],"duree":[-0.686,0.159]}},
-  "pouvoir:traque:grandi": {"sig":1365646743,"n":1000,"joue":0.5,"d":{"elim":[1.854,0.197],"morts":[0.445,0.188],"dragons":[0.071,0.042],"nashor":[0.075,0.024],"herauts":[0.018,0.017],"tours":[0.472,0.09],"duree":[-0.867,0.23]}},
-  "pouvoir:curee": {"sig":3016205449,"n":969,"joue":0.485,"d":{"elim":[1.289,0.149],"morts":[0.338,0.18],"dragons":[-0.205,0.032],"nashor":[-0.059,0.023],"herauts":[0.008,0.008],"tours":[-0.034,0.084],"duree":[-2.126,0.167]}},
-  "pouvoir:curee:grandi": {"sig":2735736375,"n":969,"joue":0.485,"d":{"elim":[1.873,0.186],"morts":[0.557,0.201],"dragons":[-0.24,0.032],"nashor":[-0.057,0.024],"herauts":[0,0.008],"tours":[-0.042,0.092],"duree":[-2.537,0.195]}},
-  "pouvoir:carnage": {"sig":675746472,"n":893,"joue":0.447,"d":{"elim":[0.96,0.104],"morts":[1.689,0.103],"dragons":[-0.038,0.018],"nashor":[-0.007,0.014],"herauts":[0,0],"tours":[-0.001,0.051],"duree":[-0.884,0.175]}},
-  "pouvoir:carnage:grandi": {"sig":3097621255,"n":893,"joue":0.447,"d":{"elim":[1.087,0.102],"morts":[1.613,0.112],"dragons":[-0.032,0.018],"nashor":[-0.002,0.014],"herauts":[0,0],"tours":[0.056,0.049],"duree":[-0.861,0.18]}},
-  "pouvoir:controle": {"sig":863860044,"n":1301,"joue":0.651,"d":{"elim":[0.126,0.046],"morts":[-0.1,0.038],"dragons":[0.165,0.014],"nashor":[0.006,0.006],"herauts":[0.002,0.001],"tours":[0.041,0.022],"duree":[-0.019,0.05]}},
-  "pouvoir:controle:grandi": {"sig":2007287025,"n":1301,"joue":0.651,"d":{"elim":[0.113,0.049],"morts":[-0.102,0.042],"dragons":[0.19,0.014],"nashor":[0.008,0.006],"herauts":[0.002,0.001],"tours":[0.042,0.023],"duree":[0.012,0.054]}},
-  "pouvoir:vision": {"sig":1685812143,"n":1000,"joue":0.5,"d":{"elim":[0.298,0.085],"morts":[-0.251,0.103],"dragons":[0.036,0.019],"nashor":[0.024,0.01],"herauts":[0.131,0.014],"tours":[0.214,0.042],"duree":[-0.02,0.069]}},
-  "pouvoir:vision:grandi": {"sig":328370716,"n":1000,"joue":0.5,"d":{"elim":[0.3,0.092],"morts":[-0.304,0.103],"dragons":[0.049,0.022],"nashor":[0.033,0.01],"herauts":[0.136,0.014],"tours":[0.223,0.046],"duree":[-0.036,0.079]}},
-  "pouvoir:baron": {"sig":1500099608,"n":563,"joue":0.282,"d":{"elim":[0.147,0.065],"morts":[-0.123,0.08],"dragons":[0.027,0.012],"nashor":[0.156,0.016],"herauts":[0,0],"tours":[0.249,0.04],"duree":[0.085,0.136]}},
-  "pouvoir:baron:grandi": {"sig":3640431071,"n":563,"joue":0.282,"d":{"elim":[0.179,0.066],"morts":[-0.114,0.087],"dragons":[0.043,0.014],"nashor":[0.183,0.017],"herauts":[0,0],"tours":[0.295,0.039],"duree":[0.147,0.133]}},
-  "pouvoir:ferme": {"sig":3326760515,"n":1000,"joue":0.5,"d":{"elim":[-0.037,0.177],"morts":[-0.906,0.155],"dragons":[0.098,0.036],"nashor":[0.056,0.028],"herauts":[0.035,0.016],"tours":[0.355,0.097],"duree":[0.035,0.169]}},
-  "pouvoir:ferme:grandi": {"sig":417520349,"n":1000,"joue":0.5,"d":{"elim":[-0.194,0.186],"morts":[-1.279,0.153],"dragons":[0.135,0.036],"nashor":[0.069,0.028],"herauts":[0.04,0.017],"tours":[0.438,0.105],"duree":[-0.057,0.212]}},
-  "pouvoir:endurance": {"sig":1335727803,"n":893,"joue":0.447,"d":{"elim":[0.731,0.092],"morts":[1.589,0.086],"dragons":[0.065,0.016],"nashor":[0.036,0.014],"herauts":[0,0],"tours":[0.137,0.051],"duree":[2.546,0.164]}},
-  "pouvoir:endurance:grandi": {"sig":3380652216,"n":893,"joue":0.447,"d":{"elim":[0.868,0.096],"morts":[1.561,0.092],"dragons":[0.073,0.017],"nashor":[0.045,0.014],"herauts":[0,0],"tours":[0.185,0.052],"duree":[2.623,0.166]}},
-  "pouvoir:dernierMot": {"sig":2825956521,"n":563,"joue":0.282,"d":{"elim":[1.773,0.189],"morts":[0.718,0.165],"dragons":[-0.028,0.039],"nashor":[0.053,0.02],"herauts":[0,0],"tours":[0.29,0.087],"duree":[-1.057,0.27]}},
-  "pouvoir:dernierMot:grandi": {"sig":3979672141,"n":563,"joue":0.282,"d":{"elim":[2.286,0.209],"morts":[0.68,0.19],"dragons":[-0.08,0.039],"nashor":[0.044,0.024],"herauts":[0,0],"tours":[0.414,0.079],"duree":[-1.572,0.275]}},
-  "pouvoir:siege": {"sig":2065503516,"n":1281,"joue":0.641,"d":{"elim":[-0.47,0.1],"morts":[-0.481,0.103],"dragons":[-0.092,0.023],"nashor":[-0.042,0.018],"herauts":[0.004,0.007],"tours":[0.319,0.06],"duree":[-1.219,0.145]}},
-  "pouvoir:siege:grandi": {"sig":3893008481,"n":1281,"joue":0.641,"d":{"elim":[-0.571,0.115],"morts":[-0.595,0.101],"dragons":[-0.094,0.024],"nashor":[-0.025,0.022],"herauts":[-0.005,0.007],"tours":[0.472,0.071],"duree":[-1.356,0.159]}},
-  "pouvoir:beton": {"sig":921373394,"n":1000,"joue":0.5,"d":{"elim":[-0.05,0.147],"morts":[-0.324,0.139],"dragons":[-0.043,0.025],"nashor":[0.028,0.018],"herauts":[0.095,0.015],"tours":[0.136,0.071],"duree":[-0.402,0.162]}},
-  "pouvoir:beton:grandi": {"sig":34817307,"n":1000,"joue":0.5,"d":{"elim":[0.034,0.157],"morts":[-0.206,0.15],"dragons":[-0.054,0.031],"nashor":[0.011,0.02],"herauts":[0.099,0.017],"tours":[0.149,0.081],"duree":[-0.135,0.185]}},
-  "pouvoir:percee": {"sig":3769148182,"n":873,"joue":0.437,"d":{"elim":[-1.633,0.09],"morts":[-0.858,0.065],"dragons":[-0.257,0.02],"nashor":[-0.141,0.015],"herauts":[0,0],"tours":[-0.329,0.041],"duree":[-2.737,0.141]}},
-  "pouvoir:percee:grandi": {"sig":3011891556,"n":873,"joue":0.437,"d":{"elim":[-1.797,0.087],"morts":[-0.889,0.069],"dragons":[-0.277,0.021],"nashor":[-0.157,0.014],"herauts":[0,0],"tours":[-0.368,0.042],"duree":[-2.906,0.147]}},
   "classe:assassin": {"sig":4215475419,"n":2000,"d":{"elim":[0.551,0.104],"morts":[0.462,0.096],"dragons":[-0.061,0.019],"nashor":[-0.013,0.016],"herauts":[-0.003,0.007],"tours":[-0.037,0.053],"duree":[-0.8,0.106]}},
   "classe:tireur": {"sig":1898692035,"n":2000,"d":{"elim":[0.115,0.046],"morts":[0.191,0.039],"dragons":[0.018,0.01],"nashor":[0.011,0.009],"herauts":[-0.007,0.003],"tours":[-0.003,0.027],"duree":[0.31,0.07]}},
   "classe:tank": {"sig":1158888892,"n":2000,"d":{"elim":[-0.405,0.067],"morts":[-0.445,0.088],"dragons":[0.032,0.015],"nashor":[0.025,0.011],"herauts":[0.006,0.007],"tours":[0.022,0.04],"duree":[0.245,0.115]}},
   "classe:mage": {"sig":3614175076,"n":2000,"d":{"elim":[-0.085,0.059],"morts":[-0.083,0.068],"dragons":[-0.012,0.018],"nashor":[-0.008,0.012],"herauts":[-0.002,0.006],"tours":[0.028,0.034],"duree":[-0.315,0.078]}},
   "classe:combattant": {"sig":2216583945,"n":2000,"d":{"elim":[0.227,0.051],"morts":[-0.102,0.046],"dragons":[0.054,0.012],"nashor":[0.016,0.008],"herauts":[0.012,0.004],"tours":[0.129,0.031],"duree":[0.15,0.066]}},
   "classe:soutien": {"sig":3004614046,"n":2000,"d":{"elim":[-0.263,0.053],"morts":[-0.307,0.086],"dragons":[0.029,0.016],"nashor":[0.025,0.01],"herauts":[0.001,0.005],"tours":[0.036,0.038],"duree":[0.227,0.098]}},
-  "plan:dragons": {"sig":1865512739,"n":2000,"d":{"elim":[0.256,0.068],"morts":[-0.086,0.072],"dragons":[0.312,0.024],"nashor":[0.018,0.011],"herauts":[0.001,0.004],"tours":[-0.033,0.032],"duree":[0.172,0.099]}},
-  "plan:heraut": {"sig":97488523,"n":1794,"d":{"elim":[-0.165,0.097],"morts":[-0.37,0.115],"dragons":[-0.172,0.02],"nashor":[-0.051,0.017],"herauts":[0.117,0.011],"tours":[0.104,0.058],"duree":[-0.573,0.1]}},
-  "plan:split": {"sig":859386027,"n":2000,"d":{"elim":[-0.314,0.077],"morts":[0.045,0.083],"dragons":[-0.036,0.02],"nashor":[-0.021,0.011],"herauts":[-0.013,0.007],"tours":[0.215,0.043],"duree":[-0.22,0.102]}},
-  "plan:combats": {"sig":3928066944,"n":2000,"d":{"elim":[0.338,0.095],"morts":[0.3,0.098],"dragons":[-0.003,0.02],"nashor":[0.026,0.014],"herauts":[-0.006,0.008],"tours":[-0.155,0.051],"duree":[-0.387,0.147]}},
-  "plan:agression": {"sig":4206847713,"n":2000,"d":{"elim":[-0.073,0.084],"morts":[-0.418,0.073],"dragons":[-0.078,0.021],"nashor":[-0.043,0.013],"herauts":[0.014,0.006],"tours":[0.12,0.043],"duree":[-0.579,0.097]}},
-  "plan:tardif": {"sig":1881757823,"n":2000,"d":{"elim":[0.684,0.093],"morts":[1.063,0.097],"dragons":[0.251,0.021],"nashor":[0.168,0.012],"herauts":[-0.016,0.007],"tours":[-0.022,0.051],"duree":[1.954,0.145]}},
 };

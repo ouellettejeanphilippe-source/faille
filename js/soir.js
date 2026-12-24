@@ -1,13 +1,9 @@
 /*
- * LE SOIR : ce qui entoure une partie de ton cinq, comme dans Cap 82-0 —
- * « Ce soir » avant (les deux équipes face à face, leur cinq, leur plan), le
- * sommaire après (les trois étoiles, le pointage, les chiffres face à face,
- * la Faille de la partie), la route des prochaines journées, la forme de tes
- * joueurs, la une d'hier soir et ce qui se passe autour de la ligue.
+ * AUTOUR D'UNE PARTIE : son sommaire (les trois étoiles, le pointage, les chiffres face à face, la Faille de la partie),
+ * la forme de tes joueurs, la une d'hier soir et ce qui se passe autour de la ligue.
  *
- * Rien que du HTML tiré de la ligue (js/sim.js) et de ses feuilles
- * (js/palmares.js) ; aucune cote : de vraies stats, le niveau, des mots. Une
- * voix dit une opinion, jamais un chiffre ; le fait sous elle dit les chiffres.
+ * Rien que du HTML tiré de la ligue (js/sim.js) et de ses feuilles (js/palmares.js) ; aucune cote : de vraies stats, le
+ * niveau, des mots. Une voix dit une opinion, jamais un chiffre ; le fait sous elle dit les chiffres.
  */
 import { esc, virgule, nomCourt } from './util.js';
 import { classement } from './sim.js';
@@ -22,91 +18,12 @@ import { hasard, graineDe, piger } from './hasard.js';
 
 const ROLES = { haut: 'Haut', jungle: 'Jungle', milieu: 'Milieu', bas: 'Bas', soutien: 'Soutien' };
 const rangMot = k => (k === 1 ? '1er' : `${k}e`);
-const rangDe = (L, i) => classement(L).findIndex(l => l.i === i) + 1;
-const ficheDe = (L, i) => { const l = classement(L).find(x => x.i === i); return `${l.v}-${l.d}`; };
-
-/* La forme d'une équipe : ses cinq dernières parties, de la plus ancienne à la plus récente, en pastilles. */
-const forme = (L, i) => `<span class="forme">${dernieresParties(L, i, 5).reverse().map(x => `<i class="${x.gagne ? 'bon' : 'mauvais'}">${x.gagne ? 'V' : 'D'}</i>`).join('') || '<small>Aucune partie</small>'}</span>`;
-
-/** LA ROUTE : tes prochaines journées, en puces — l'adversaire, ton côté, son rang. */
-export function laRoute(L, n = 6) {
-  if (L.series || L.jour >= L.journees.length) return '';
-  const puces = L.journees.slice(L.jour, L.jour + n).map((jour, k) => {
-    const s = jour.find(x => x.a === 0 || x.b === 0);
-    const i = s.a === 0 ? s.b : s.a;
-    return `<li class="${k === 0 ? 'ce-soir' : ''}"><small>${k === 0 ? 'Ce soir' : `J${L.jour + k + 1}`}</small><b>${esc(L.equipes[i].nom)}</b><small>${s.a === 0 ? 'bleu' : 'rouge'} · ${rangMot(rangDe(L, i))}</small></li>`;
-  }).join('');
-  return `<h3>La route</h3><ol class="route">${puces}</ol>`;
-}
-
-/** La partie de ce soir, en une carte qui ouvre « Ce soir » ; `s` : ta série qui vient. */
-export function carteCeSoir(L, s) {
-  if (!s) return '';
-  const nous = s.a === 0 ? 0 : 1;
-  const i = nous ? s.a : s.b;
-  const quand = L.series ? `Les séries · partie ${s.parties.length + 1} de ${s.bo} · ${s.v[nous]}-${s.v[1 - nous]}` : `Journée ${L.jour + 1} · ce soir · côté ${s.a === 0 ? 'bleu' : 'rouge'}`;
-  return `<button class="ce-soir-carte" data-soir><span class="jeu-id"><small>${quand}</small><b>${esc(L.equipes[i].nom)}</b>
-    <small>${L.equipes[i].split ? `${esc(L.equipes[i].split)} · ` : ''}${rangMot(rangDe(L, i))} · ${ficheDe(L, i)}</small></span><span class="prix">Ce soir ›</span></button>`;
-}
-
 /* Une rangée face à face : le mot, ta valeur, la leur, deux barres qui se regardent ; `mieux` : plus haut est mieux pour qui le porte. */
 function faceAFace(mot, a, b, dec = 1, mieux = true) {
   if (a === null || b === null) return '';
   const max = Math.max(a, b, 1e-9);
   const gagne = mieux ? (a > b ? 0 : a < b ? 1 : -1) : (a < b ? 0 : a > b ? 1 : -1);
   return `<li class="faf"><span class="faf-v${gagne === 0 ? ' fort' : ''}">${virgule(a, dec)}</span><span class="faf-barres"><i class="faf-toi" style="width:${Math.round((100 * a) / max)}%"></i><i class="faf-eux" style="width:${Math.round((100 * b) / max)}%"></i></span><span class="faf-v${gagne === 1 ? ' fort' : ''}">${virgule(b, dec)}</span><small>${mot}</small></li>`;
-}
-
-/* Le profil d'une équipe par partie : dans ta ligue s'il a joué, sinon (eux) son vrai split. */
-function profilOuSplit(L, i, ctx, adversaires) {
-  const p = profilDEquipe(L, i);
-  if (p || i === 0) return p;
-  const a = adversaires[i - 1];
-  const e = a && ctx.splits.get(a.id).split.equipes.find(x => x.nom === a.e);
-  if (!e) return null;
-  const pj = Math.max(1, e.v + e.d);
-  const par = o => (e.obj && e.obj[o] && e.obj[o][1] ? e.obj[o][0] / e.obj[o][1] : 0);
-  return { pj, v: e.v, k: e.joueurs.reduce((s, j) => s + j.k, 0) / pj, m: e.joueurs.reduce((s, j) => s + j.m, 0) / pj, tours: par('tours'), dragons: par('dragons'), barons: par('barons'), herauts: par('herauts'), duree: null, split: true };
-}
-
-/**
- * « CE SOIR » : l'affiche, les deux équipes face à face, ce qu'ils priorisent et ton plan de match, leur cinq et ce
- * qu'il joue. `identite` : ce qu'ils priorisent, en mots, ou null ; `plan` : la ligne de ton plan (js/bureau.js `lignePlan`).
- */
-export function ecranCeSoir(P, ctx, s, identite, plan = '') {
-  const L = P.L;
-  const nous = s.a === 0 ? 0 : 1;
-  const i = nous ? s.a : s.b;
-  const eux = L.equipes[i];
-  const a = profilOuSplit(L, 0, ctx, P.adversaires), b = profilOuSplit(L, i, ctx, P.adversaires);
-  const lignes = a && b ? [
-    faceAFace('Éliminations par partie', a.k, b.k),
-    faceAFace('Morts par partie', a.m, b.m, 1, false),
-    faceAFace('Tours par partie', a.tours, b.tours),
-    faceAFace('Dragons par partie', a.dragons, b.dragons),
-    faceAFace('Nashor par partie', a.barons, b.barons, 2),
-  ].join('') : '';
-  const ref = P.adversaires[i - 1];
-  const shard = ref && ctx.splits.get(ref.id);
-  const leurCinq = Object.entries(ROLES).map(([r, mot]) => {
-    const j = eux.cinq[r];
-    const sj = shard && shard.split.equipes.find(e => e.nom === ref.e).joueurs.find(x => x.n === j.n && x.r === r);
-    const niveau = sj ? shard.profils.joueurs.get(sj).niveau : '';
-    const fet = j.bassin[0];
-    const src = fet && iconeChampion(ctx.champions, fet[0]);
-    return `<li><span class="dt-champ">${src ? `<img src="${src}" alt="" loading="lazy">` : esc(mot.slice(0, 2))}</span><span class="dt-qui"><b>${esc(nomCourt(j.n))}</b><small>${mot}${niveau ? ` · ${esc(niveau)}` : ''}${fet ? ` · ${esc(fet[0])}, ${fet[1]} partie${fet[1] > 1 ? 's' : ''}` : ''}</small></span>
-      ${sj ? `<span class="dt-kma">KDA ${virgule((sj.k + sj.a) / Math.max(1, sj.m))}</span>` : ''}</li>`;
-  }).join('');
-  return `<h2>Ce soir</h2>
-    <div class="affiche"><div class="affiche-equipe aff-toi"><small>${L.equipes[0].split ? '' : 'Ton club'}</small><b>${esc(L.equipes[0].nom)}</b><small>${rangMot(rangDe(L, 0))} · ${ficheDe(L, 0)}</small>${forme(L, 0)}</div>
-      <span class="affiche-contre">${L.series ? `${s.v[nous]}-${s.v[1 - nous]}` : 'contre'}</span>
-      <div class="affiche-equipe"><small>${esc(eux.split || '')}</small><b>${esc(eux.nom)}</b><small>${rangMot(rangDe(L, i))} · ${ficheDe(L, i)}</small>${forme(L, i)}</div></div>
-    ${lignes ? `<h3>Face à face${b && b.split ? ' · eux : leur vrai split' : ' · dans ta ligue'}</h3><ul class="faces">${lignes}</ul>` : '<p class="sous">Les chiffres face à face viennent avec ta première partie.</p>'}
-    ${identite ? `<p class="mandat">Ils priorisent ${esc(identite)}.</p>` : ''}
-    ${plan}
-    <h3>Leur cinq</h3><ol class="dt-camp rouge soir-cinq">${leurCinq}</ol>
-    <p class="sous">Ils bannissent tes plus joués ; leur fétiche se voit à côté de chacun.</p>
-    <div class="actionbar"><button id="soir-jouer" class="go">Jouer ce soir</button><button id="soir-regarder">▶ Regarder</button></div>`;
 }
 
 /*
@@ -171,7 +88,7 @@ export function ecranSommaire(L, s, k, champions, carte) {
   }).join('')}</ol>`).join('');
   const recap = v2 ? faits(f, noms) : '';
   const dragons = v2 ? f.equipes.map((e, x) => f.fil.filter(y => y.quoi === 'dragon' && y.camp === x).map(y => DRAGONS[y.type] || '🐉').join('')) : null;
-  const quand = s.cle.startsWith('j') ? `Journée ${Number(s.cle.slice(1).split('-')[0]) + 1}` : `Les séries · partie ${k + 1}`;
+  const quand = s.cle.startsWith('t') ? `Le tournoi · partie ${k + 1}` : s.cle.startsWith('j') ? `Journée ${Number(s.cle.slice(1).split('-')[0]) + 1}` : `Les séries · partie ${k + 1}`;
   return `<h2>${quand} · ${horloge(f.duree)}</h2>
     <h3>Les trois étoiles</h3><ol class="etoiles-liste">${etoiles}</ol>
     <ul class="score">${pointage}</ul>

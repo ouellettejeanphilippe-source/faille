@@ -1,6 +1,6 @@
 /*
- * MESURER EN PAIRES (la règle de Cap 82-0 : *on mesure en paires, sinon on ne mesure rien*). Le harnais de check_rogue,
- * partagé avec scripts/impact.mjs et check_chiffres : la même ligue de dix vraies équipes jouée sous la même graine,
+ * MESURER EN PAIRES (la règle de Cap 82-0 : *on mesure en paires, sinon on ne mesure rien*). Le harnais de
+ * scripts/impact.mjs et de check_chiffres : la même ligue de dix vraies équipes jouée sous la même graine,
  * l'effet donné aux équipes paires (passe A) puis aux impaires (passe B) ; pour chaque équipe, ses victoires avec
  * l'effet moins ses victoires sans. La forme se lit sur les parties d'une équipe traitée contre une équipe qui ne l'est
  * pas, comparées aux mêmes parties dans une passe où personne n'a rien (la passe neutre, jouée une fois par ligue).
@@ -69,7 +69,6 @@ const victoires = L => L.equipes.map((_, i) => L.journees.flat().filter(s => s.g
  */
 export function banc(splits, nombre, depuis = 500) {
   const ligues = liguesDEssai(splits, nombre, depuis);
-  // Les graines de check_rogue d'avant : la ligue 500 + l sous la graine 7000 + l (un autre banc, d'autres graines).
   const graine = l => 6500 + depuis + l;
   const neutres = ligues.map((ligue, l) => passe(ligue, graine(l), () => false));
   function mesurer(opts) {

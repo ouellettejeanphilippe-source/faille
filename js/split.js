@@ -35,8 +35,8 @@ export function titreSplit(L) {
   return `Les séries · ${RONDES[S.rondes.length - 1]}`;
 }
 
-/** Toutes les séries de la ligue, par leur clé. */
-export const serieDe = (L, cle) => [...L.journees.flat(), ...(L.series ? L.series.rondes.flat() : [])].find(s => s.cle === cle);
+/** Une série d'une compétition (la ligue, ou un tournoi : js/tournoi.js), par sa clé. */
+export const serieDe = (C, cle) => [...(C.journees || []).flat(), ...((C.series || C).rondes || []).flat()].find(s => s.cle === cle);
 
 /** Ta dernière série jouée, ou en cours (une série de séries se joue partie par partie), ou null. */
 export function taDerniere(L) {

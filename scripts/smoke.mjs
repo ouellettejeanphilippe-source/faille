@@ -1,31 +1,20 @@
 /*
- * LE TEST DE FUMÉE (repris de Cap 82-0), avec Playwright, à 390 px de large.
- * Il joue comme un joueur, par les boutons de l'écran :
+ * LE TEST DE FUMÉE (repris de Cap 82-0), avec Playwright, à 390 × 844. Il joue comme un joueur, par les boutons de
+ * l'écran, sur trois pages à la fois :
  *
- *   1. l'écran titre, « Nouvelle partie », le départ (ton coach, ton joueur
- *      de concession), « Commencer la run » ;
- *   2. le départ du Rogue : les cases (prendre, ou personne), le pack de départ,
- *      qui s'ouvre (le paquet, la pile de cartes, l'étalage) ;
- *   3. le split : la ligne d'À faire, qui ouvre son choix en plein écran ; une journée et son repêchage des
- *      champions (un bannissement, un champion choisi), hier soir ;
- *   4. le direct : la Faille dessinée, un moment nommé, « La fin », fermer ;
- *   5. les sections de Cap 82-0 : les Joueurs, le Cinq (la carte d'un joueur), le
- *      Marché (agents, packs de joueurs, album), la Ligue (classement,
- *      calendrier, meneurs, palmarès) ;
- *   6. jusqu'aux séries, les séries, le bilan, ceux qui restent ;
- *   7. le menu : déblocages, collection (un album, une carte), palmarès,
- *      parties (exporter, puis importer ce fichier), règles, le titre ;
- *   8. la page rechargée : « Continuer » reprend la même partie ;
- *   9. le 18-0 : la roulette et le vestiaire (la carte d'un joueur), le split
- *      d'un coup, les séries, le bilan ; l'exhibition, en direct.
+ *   la saison        le titre, le départ, le classeur, les offres, l'affiche ; Ce soir, l'Équipe et la Ligue, chaque
+ *                    sous-onglet ; un gros match : le repêchage des champions, les quatre arrêts, une carte jouée, le direct,
+ *                    le sommaire ; l'année jusqu'à sa fin ; le menu (déblocages, collection et sa carte, palmarès, parties
+ *                    exportées puis importées, règles) ; la page rechargée reprend la même année ;
+ *   les autres modes le 18-0 (la roulette, le vestiaire, la carte d'un joueur, le split d'un coup, les séries, le bilan),
+ *                    l'exhibition, et Sur la Faille (un ordre, son refus, la pause, la partie jusqu'à sa fin).
  *
- * Il échoue sur une erreur de la console (hors images absentes : img/lp
- * n'est copié qu'au déploiement), un débordement horizontal, une page qui
- * défile (chaque écran tient en un écran : seul son corps défile en dedans),
- * un bouton qui ne mène nulle part.
+ * Il échoue sur une erreur de la console (hors images absentes : img/lp n'est copié qu'au déploiement), un débordement
+ * horizontal, une page qui défile (chaque écran tient en un écran : seul son corps défile en dedans), un texte coupé ou hors
+ * d'atteinte, une cible sous 44 px, un élément à moins de 8 px du bord, un bouton qui ne mène nulle part.
  *
  *   python3 -m http.server 8000 &
- *   node scripts/smoke.mjs http://localhost:8000
+ *   node scripts/smoke.mjs http://localhost:8000        (une minute)
  */
 import { createRequire } from 'node:module';
 import { execSync } from 'node:child_process';
@@ -34,27 +23,34 @@ import os from 'node:os';
 import path from 'node:path';
 import { exiger, informer, verdict } from './verdict.mjs';
 import { ciblesTropPetites } from './lib/cibles.mjs';
+import { collesAuBord } from './lib/bords.mjs';
 
 const require = createRequire(import.meta.url);
 let pw;
 try { pw = require('playwright'); } catch { pw = require(`${execSync('npm root -g').toString().trim()}/playwright`); }
 const base = process.argv[2] || 'http://localhost:8000';
 const navigateur = await pw.chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {});
-const page = await navigateur.newPage({ viewport: { width: 390, height: 844 }, acceptDownloads: true });
 const erreurs = [];
-page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|ERR_/.test(m.text())) erreurs.push(m.text()); });
-page.on('pageerror', e => erreurs.push(e.message));
-page.on('dialog', d => d.accept());
+const ouvrir = async () => {
+  const contexte = await navigateur.newContext({ viewport: { width: 390, height: 844 }, acceptDownloads: true });
+  const page = await contexte.newPage();
+  page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|ERR_/.test(m.text())) erreurs.push(m.text()); });
+  page.on('pageerror', e => erreurs.push(e.stack || e.message));
+  page.on('dialog', d => d.accept());
+  await page.goto(base);
+  await page.waitForSelector('#t-nouvelle', { timeout: 15000 });
+  return page;
+};
 
-const pause = ms => page.waitForTimeout(ms);
-const visible = sel => page.$eval(sel, e => !e.hidden && !!(e.offsetWidth || e.offsetHeight)).catch(() => false);
-const debordements = [];
-const sansDebordement = async ou => {
+const visible = (page, sel) => page.$eval(sel, e => !e.hidden && !!(e.offsetWidth || e.offsetHeight)).catch(() => false);
+const debordements = [], colles = new Map();
+const sansDebordement = async (page, ou) => {
   const d = await page.evaluate(() => ({ large: document.documentElement.scrollWidth > window.innerWidth + 1, haut: document.documentElement.scrollHeight > window.innerHeight + 1 }));
   if (d.large) debordements.push(ou);
   if (d.haut) debordements.push(`${ou} (la page défile)`);
-  await toutEstAtteignable(ou);
-  await cibles44(ou);
+  await toutEstAtteignable(page, ou);
+  await cibles44(page, ou);
+  for (const f of await collesAuBord(page)) if (!colles.has(f)) colles.set(f, ou);
 };
 /*
  * TOUT EST ATTEIGNABLE (repris de Cap 82-0, scripts/smoke.mjs). Pour chaque feuille de texte visible : est-elle SOUS
@@ -63,7 +59,7 @@ const sansDebordement = async ou => {
  * plié pour tenir : il n'est pas sous le pli, il est coupé.
  */
 const horsDePortee = [];
-async function toutEstAtteignable(ou) {
+async function toutEstAtteignable(page, ou) {
   const mauvais = await page.evaluate(() => {
     const st = el => getComputedStyle(el);
     const rogne = el => { const s = st(el); return ['hidden', 'auto', 'scroll'].includes(s.overflowY) || ['hidden', 'auto', 'scroll'].includes(s.overflowX); };
@@ -103,370 +99,313 @@ async function toutEstAtteignable(ou) {
 /* LES CIBLES DE 44 PX (repris de Cap 82-0) : tout ce qu'un doigt atteint offre 44 × 44 (scripts/lib/cibles.mjs). */
 /* Une faute par sélecteur, avec sa taille et le premier écran où elle se voit. */
 const petites = new Map();
-async function cibles44(ou) {
+async function cibles44(page, ou) {
   for (const f of await ciblesTropPetites(page)) {
     const cle = f.replace(/ \(×\d+\)/, '').replace(/ « .*$/, '');
     if (!petites.has(cle)) petites.set(cle, ou);
   }
 }
-/*
- * L'OUVERTURE D'UN PACK (js/ouverture.js) : le paquet fermé, la déchirure, la pile (la carte du dessus se
- * retourne), l'étalage de toutes les cartes, « Continuer ». Le paquet flotte : on touche la scène.
- */
-const scene = { position: { x: 195, y: 260 } };
-const passerOuverture = async (n, nom) => {
-  await page.waitForSelector('#ouverture:not([hidden]) .paquet', { timeout: 15000 });
-  const ferme = await page.$eval('#ouverture .ouv', e => e.classList.contains('etat-ferme'));
-  await page.click('#ouverture .ouv-scene', scene);
-  await pause(700);
-  const pile = !n || await page.$eval('#ouverture .ouv', e => e.classList.contains('etat-pile') || e.classList.contains('etat-walkout'));
-  let vues = 0;
-  for (let k = 0; k < 3 * n + 4 && !(await visible('#ouverture .ouv-fin')); k++) {
-    if (await page.$('#ouverture .ouv-carte[data-pile="0"].retournee')) vues++;
-    await page.click('#ouverture .ouv-scene', scene);
-    await pause(await page.$('#ouverture .walkout') ? 2400 : 450);
-  }
-  const etale = (await page.$$('#ouverture .ouv-etalage .ouv-mini')).length;
-  await sansDebordement(`l'ouverture : ${nom}`);
-  etape(`${nom} s'ouvre : le paquet, ses cartes une à une, l'étalage`, ferme && pile && vues >= Math.min(1, n) && etale === n, `${vues} vues, ${etale} à l'étalage`);
-  await page.click('#ouverture .ouv-fin');
-  await pause(250);
-  etape(`${nom} : « Continuer » rend l'écran`, !(await visible('#ouverture')));
-};
 const etapes = [];
-const etape = (nom, ok, detail = '') => { etapes.push(nom); exiger(nom, ok, detail); };
+const etape = (nom, ok, detail = '') => { etapes.push(nom); exiger(nom, !!ok, detail); };
+const texte = (page, sel) => page.$eval(sel, e => e.textContent.trim()).catch(() => '');
+const compte = async (page, sel) => (await page.$$(sel)).length;
 
-/* 1. Le titre et le départ. */
-await page.goto(base);
-await page.waitForSelector('#t-nouvelle', { timeout: 15000 });
-etape('l\'écran titre', await visible('#titre'));
-await page.click('#t-nouvelle');
-await pause(200);
-etape('le départ d\'une partie', await visible('#depart') && !!(await page.$('#d-commencer')) && !!(await page.$('#depart [data-mode="rogue"].on')));
-await page.click('#depart [data-coach-choisi="stratege"]');
-await pause(150);
-etape('un coach se choisit au départ', !!(await page.$('#depart [data-coach-choisi="stratege"].on')));
-await page.waitForSelector('#depart [data-vedette]', { timeout: 15000 });
-etape('trois étoiles de concession à la première run', (await page.$$('#depart [data-vedette]')).length === 3 && await page.$eval('#d-commencer', e => e.disabled));
-await page.click('#depart [data-vedette]');
-await pause(300);
-etape('ta vedette choisie ouvre « Commencer »', !(await page.$('#depart [data-vedette]')) && !(await page.$eval('#d-commencer', e => e.disabled)));
-await sansDebordement('le départ');
-await page.click('#d-commencer');
-await pause(800);
-
-/* 2. Le départ du Rogue : les cases, puis le pack de départ. */
-const departParCases = async () => {
-  let cases = 0, prises = 0;
-  for (let k = 0; k < 12; k++) {
-    await page.waitForSelector('#depart-cases [data-case-passer], #pack:not([hidden]), #jouer:not([hidden])', { timeout: 15000 });
-    const prendre = await page.$('#depart-cases [data-case-prendre]:not([disabled])');
-    const passer = await page.$('#depart-cases [data-case-passer]');
-    if (!prendre && !passer) break;
-    cases++;
-    if (prendre) { prises++; await prendre.click(); } else await passer.click();
-    await pause(400);
-  }
-  return { cases, prises };
-};
-const d1 = await departParCases();
-etape('les cases du départ : ta vedette prise', d1.cases >= 1 && d1.prises >= 1, `${d1.cases} cases, ${d1.prises} prises`);
-etape('le pack de départ attend', await visible('#pack') && !!(await page.$('#depart-cases h3')));
-await page.click('#pack');
-await passerOuverture(5 - d1.prises, 'le pack de départ');
-etape('le pack comble les rôles vides de bouche-trous', (await page.$$('#alignement .case.pleine')).length === 5);
-await sansDebordement('le départ du Rogue');
-etape('ton cinq est complet', await visible('#jouer'));
-await page.click('#jouer');
-await pause(1500);
-
-/* 3. Le split : la décision, une journée, son repêchage des champions, hier soir. */
-etape('le Bureau et sa décision : une ligne d\'À faire', await visible('#vue') && !!(await page.$('#vue [data-afaire]')) && !(await page.$('#vue [data-choix]')));
-await sansDebordement('la Boîte');
-await page.click('#vue [data-afaire]');
-await pause(250);
-etape('la ligne ouvre son choix en plein écran : la voix, le fait, ses réponses', await visible('#choix') && (await page.$$('#choix .option[data-choix]')).length >= 2 && !!(await page.$('#choix .feuille-voix')));
-await page.keyboard.press('Escape');
-await pause(150);
-etape('« Plus tard » le laisse dans la boîte', !(await visible('#choix')) && !!(await page.$('#vue [data-afaire]')) && await visible('#decision'));
-await page.click('#decision');
-await pause(250);
-await page.click('#choix [data-choix]');
-await pause(250);
-etape('réglé, le choix se ferme', !(await visible('#choix')) && !(await page.$('#vue [data-afaire]')));
-etape('la bande des chiffres et la partie de ce soir', !!(await page.$('#bande .bande')) && !!(await page.$('#vue [data-soir]')) && /Jouer ce soir/.test(await page.$eval('#journee', e => e.textContent)));
-await page.click('#vue [data-soir]');
-await pause(250);
-etape('« Ce soir » : l\'affiche et leur cinq', await visible('#soir') && (await page.$$('#soir .soir-cinq li')).length === 5);
-await sansDebordement('ce soir');
-// Le plan de match se change d'ici, avant la partie ; Ce soir le redit.
-await page.click('#soir-plan');
-await pause(200);
-await sansDebordement('le plan de match');
-const plan = await page.$eval('#strategie [data-strategie]:not(.active) b', e => e.textContent.trim());
-await page.click('#strategie [data-strategie]:not(.active)');
-await pause(200);
-etape('le plan de match se choisit à Ce soir, qui le redit', !(await visible('#strategie')) && await visible('#soir') && (await page.$eval('#soir-plan', e => e.textContent)).includes(plan), plan);
-await page.keyboard.press('Escape');
-await pause(150);
-await page.click('#journee');
-await pause(400);
-etape('le repêchage des champions', await visible('#repechage'));
-const ban = await page.$('#repechage [data-ban]:not([disabled]):not(.banni)');
-if (ban) { await ban.click(); await pause(100); }
-await page.click('#repe-jouer');
-await pause(500);
-etape('hier soir dit ta série', !!(await page.$('#vue .hier')));
-await sansDebordement('le Bureau');
-await page.click('#vue [data-sommaire]');
-await pause(300);
-etape('le sommaire : trois étoiles, le pointage, la Faille de la partie', await visible('#sommaire') && (await page.$$('#sommaire .etoiles-liste li')).length === 3 && !!(await page.$('#sommaire .tf-carte')));
-await sansDebordement('le sommaire');
-await page.keyboard.press('Escape');
-await pause(150);
-// La deuxième journée : un adjoint s'offre, un parmi trois ; il entre dans la main de ton coach.
-await page.click('#journee');
-await pause(400);
-if (await visible('#repechage')) { await page.click('#repe-jouer'); await pause(500); }
-etape('à la deuxième journée, un adjoint s\'offre : une ligne d\'À faire', !!(await page.$('#vue [data-afaire]')));
-await page.click('#vue [data-afaire]');
-await pause(250);
-etape('l\'offre : trois adjoints, ou personne', (await page.$$('#choix .option[data-choix]')).length === 4 && !!(await page.$('#choix .option[data-choix="aucun"]')));
-await sansDebordement('l\'offre d\'un adjoint');
-await page.click('#choix .option[data-choix]:not([data-choix="aucun"])');
-await pause(250);
-for (const k of ['proprio', 'coach', 'vestiaire']) {
-  await page.click(`.soustab[data-sous="${k}"]`);
-  await pause(150);
-  await sansDebordement(`le Bureau, ${k}`);
-  if (k === 'coach') {
-    etape('ton coach au Bureau : son niveau, ses pouvoirs, sa main', !!(await page.$('#vue .coach-carte .coach-niveau')) && (await page.$$('#vue .coach-pouvoirs li')).length === 3 && !!(await page.$('#vue [data-poster]')));
-    await page.click('#vue [data-poster]');
-    await pause(200);
-    etape('un adjoint se poste : il est en poste, et la case est prise', /En poste/.test(await page.$eval('#vue', e => e.textContent)) && !(await page.$('#vue [data-poster]')));
-  }
-}
-await page.click('.soustab[data-sous="boite"]');
-await pause(150);
-
-/* 4. Le direct et la Faille. */
-await page.click('#vue [data-direct]');
-await pause(2500);
-etape('le direct dessine la Faille', await visible('#direct') && (await page.$$('#direct .tf-tour')).length === 22 && (await page.$$('#direct .tf-camp')).length === 12);
-etape('les dix joueurs, sur la carte et au tableau', (await page.$$('#direct .tf-joueur .tf-nom')).length === 10 && (await page.$$('#direct .dt-camp li')).length === 10);
-await page.click('#dt-vite');
-await pause(2500);
-const moment = await page.$eval('#direct .tf-action', e => e.textContent.trim()).catch(() => '');
-etape('un moment de la partie se nomme', moment.length > 0, moment);
-await page.click('#dt-fin');
-await pause(300);
-etape('la fin du direct, sa vedette', !!(await page.$('#direct .dt-fin')));
-await sansDebordement('le direct');
-await page.click('#direct [data-retour]');
-await pause(200);
-
-/* 5. Les sections. */
-await page.click('.navtab[data-section="joueurs"]');
-await pause(300);
-await page.click('#vue [data-tri="k"]');
-await pause(150);
-etape('le tableau des joueurs se trie', (await page.$$('#vue .tableau-joueurs tbody tr')).length >= 5 && !!(await page.$('#vue [data-tri="k"].on')));
-await page.click('#vue [data-vue-joueurs="vraie"]');
-await pause(150);
-await sansDebordement('les joueurs');
-await page.click('.navtab[data-section="cinq"]');
-await pause(200);
-await page.click('#vue [data-contrat]');
-await pause(300);
-etape('la carte d\'un joueur de ton effectif, ses stats chez toi', !!(await page.$('#carte .verso-chez-toi')));
-await page.keyboard.press('Escape');
-await page.click('#ouvrir-strategie');
-await pause(200);
-await page.click('#strategie [data-strategie]:not(.active)');
-await pause(200);
-etape('le plan de match se change au Cinq', !(await visible('#strategie')));
-await page.click('.navtab[data-section="marche"]');
-await pause(800);
-etape('les agents libres', !!(await page.$('#vue .liste-joueurs, #vue .sous')));
-await page.click('.soustab[data-sous="joueurs"]');
-await pause(200);
-const pj = await page.$('#vue [data-pack-joueurs]:not([disabled])');
-if (pj) {
-  await pj.click();
-  await passerOuverture(3, 'un pack de joueurs');
-  etape('ses trois joueurs attendent leur signature', (await page.$$('#vue .joueur.agent')).length === 3);
-}
-await page.click('.soustab[data-sous="album"]');
-await pause(300);
-etape('l\'Album du Marché : ta collection', (await page.$$('#vue .album-ligne')).length >= 1);
-await page.click('.navtab[data-section="ligue"]');
-for (const k of ['calendrier', 'meneurs', 'palmares', 'classement']) {
-  await page.click(`.soustab[data-sous="${k}"]`);
-  await pause(150);
-  await sansDebordement(`la ligue, ${k}`);
-}
-etape('les meneurs, le palmarès et le classement', !!(await page.$('#vue .classement li')) && (await page.$$('.navtab:not([hidden])')).length === 5);
-
-/* « Regarder » : la journée se joue et sa partie s'ouvre en direct. */
-await page.click('.navtab[data-section="bureau"]');
-await pause(200);
-for (let k = 0; k < 4 && !(await visible('#regarder')); k++) {
-  if (await visible('#decision')) { await page.click('#decision'); await pause(150); await page.click('#choix [data-choix]'); await pause(150); }
-}
-if (await visible('#regarder')) {
-  await page.click('#regarder');
-  await pause(400);
-  if (await visible('#repechage')) { await page.click('#repe-auto'); await pause(500); }
-  etape('« Regarder » ouvre la partie en direct', await visible('#direct'));
-  await page.click('#dt-fin');
+/* ---- LA SAISON ---- */
+/* Un geste sur la scène en cours, le premier qui avance : le nom de la scène qu'il a jouée. */
+const ORDRE = ['[data-sa-sort]', '[data-sa-prendre]', '[data-sa-lu]', '[data-sa-classeur]', '[data-sa-signer]', '#sa-vue [data-sa-tenir]', '[data-sa-reponse]', '[data-sa-carte-prise]:not([data-sa-carte-prise=""])', '[data-sa-appel]', '[data-sa-saut]', '[data-sa-reprendre]', '[data-sa-jouer]', '#sa-vue [data-sa-piece]', '[data-sa-personne]', '[data-sa-fermer]', '[data-sa-piece]', '[data-sa-relancer]'];
+const avancerUn = page => page.evaluate(ordre => {
+  const la = s => [...document.querySelectorAll(s)].filter(b => b.offsetParent && !b.disabled);
+  const couche = q => { const e = document.querySelector(q); return e && !e.hidden; };
+  if (couche('#ouverture')) return 'ouverture';
+  if (couche('#direct')) { const b = document.querySelector('#dt-fin') || document.querySelector('#direct [data-retour]'); if (b) b.click(); return 'direct'; }
+  if (la('[data-sa-nouvelle]').length) return 'fin';
+  if (la('[data-sa-fermer]').length) { la('[data-sa-fermer]')[0].click(); return 'marché'; }
+  for (const s of ordre) { const x = la(s); if (x.length) { x[0].click(); return s; } }
+  return null;
+}, ORDRE);
+const titreDeScene = page => page.evaluate(() => (document.querySelector('#sa-vue h2') || {}).textContent || (document.querySelector('#sa-vue .intention') ? 'un gros match' : 'Ce soir'));
+async function saison() {
+  const page = await ouvrir(), pause = ms => page.waitForTimeout(ms), vu = sel => visible(page, sel), propre = ou => sansDebordement(page, ou);
+  etape('l\'écran titre', await vu('#titre'));
+  await propre('le titre');
+  await page.click('#t-nouvelle');
   await pause(200);
-  await page.click('#direct [data-retour]');
-  await pause(150);
-}
+  etape('le départ d\'une partie : la saison', await vu('#depart') && await page.$('#depart [data-mode="rogue"].on'));
+  await page.click('#depart [data-coach-choisi="stratege"]');
+  await pause(100);
+  etape('un coach se choisit au départ', await page.$('#depart [data-coach-choisi="stratege"].on'));
+  await propre('le départ');
+  await page.click('#d-commencer');
+  await page.waitForSelector('#saison:not([hidden])', { timeout: 15000 });
 
-/* 6. Jusqu'aux séries, les séries, le bilan. */
-for (let k = 0; k < 60 && !(await visible('#bilan')); k++) {
-  if (await visible('#repechage')) { await page.click('#repe-auto'); await pause(250); continue; }
-  if (await visible('#choix')) { await page.click('#choix [data-choix]'); await pause(150); continue; }
-  if (await visible('#ouverture')) { await page.keyboard.press('Escape'); await pause(150); continue; }
-  for (const id of ['#decision', '#jusqua', '#series', '#ronde', '#bilan-ouvrir']) {
-    if (await visible(id)) { await page.click(id); await pause(350); break; }
-  }
-}
-etape('le bilan du split', await visible('#bilan'));
-await pause(1500);
-await sansDebordement('le bilan');
-if (await page.$('#bilan-suivant')) {
-  etape('le bilan dit que ceux qui restent se tirent au loto', !(await page.$('#bilan [data-garder]')) && (await page.$$('#bilan .alignement .case')).length >= 5);
-  await page.click('#bilan-suivant');
-  await pause(600);
-  await page.waitForSelector('#depart-cases [data-case-prendre], #depart-cases [data-case-passer]', { timeout: 15000 });
-  etape('le split suivant commence au départ : ceux qui restent au loto, en cartes', await visible('#bati') && (await page.$$('#depart-cases .loto-carte .carton-recto')).length >= 1 && (await page.$$('#depart-cases .loto-carte')).length <= 3);
-} else etape('la run finit au bilan', !!(await page.$('#bilan-nouvelle')));
-
-/* 7. Le menu. */
-await page.click('#menuBtn');
-await pause(200);
-for (const o of ['deblocages', 'collection', 'palmares', 'parties', 'regles']) {
-  await page.click(`#menu [data-ouvrir="${o}"]`);
-  await pause(300);
-  etape(`le menu ouvre ${o}`, await visible(`#${o}`));
-  await sansDebordement(o);
-  if (o === 'collection') {
-    for (const l of await page.$$('#collection .album-ligne')) {
-      if (!/Aucune/.test(await l.innerText())) { await l.click(); break; }
+  const scenes = new Set();
+  let ouvertures = 0, matchs = 0, tours = false, gestes = 0, bloque = '', fait = {};
+  const bout = Date.now() + 100000;
+  while (Date.now() < bout) {
+    if (await vu('#ouverture')) {
+      ouvertures++;
+      if (ouvertures === 1) {
+        await page.waitForSelector('#ouverture .paquet');
+        const scene = { position: { x: 195, y: 260 } };
+        for (let k = 0; k < 30 && !(await vu('#ouverture .ouv-fin')); k++) { await page.click('#ouverture .ouv-scene', scene); await pause(await page.$('#ouverture .walkout') ? 2400 : 400); }
+        etape('le classeur s\'ouvre : le paquet, ses cartes, l\'étalage', await vu('#ouverture .ouv-fin') && (await compte(page, '#ouverture .ouv-etalage .ouv-mini')) >= 3, `${await compte(page, '#ouverture .ouv-etalage .ouv-mini')} cartes`);
+        await propre('l\'ouverture');
+        await page.click('#ouverture .ouv-fin');
+      } else await page.keyboard.press('Escape');
+      await pause(150);
+      continue;
     }
-    await pause(600);
-    await page.click('#album [data-carte-col]');
-    await pause(300);
-    etape('une carte de ta collection, son édition', !!(await page.$('#carte .verso-edition')) && !!(await page.$('#carte .fiche[class*="ed-"]')));
-    await page.keyboard.press('Escape');
-    await page.keyboard.press('Escape');
+    const t = (await titreDeScene(page)).slice(0, 40);
+    if (!scenes.has(t) && scenes.size < 60 && !(await vu('#direct'))) { scenes.add(t); await propre(`la saison, « ${t} »`); }
+
+    /* Ce soir, la première fois : les trois onglets et leurs sous-onglets, une carte de joueur. */
+    if (!fait.onglets && await vu('#nav')) {
+      fait.onglets = true;
+      etape('les trois portes : Ce soir, Équipe, Ligue', (await compte(page, '.navtab')) === 3 && await page.$('.navtab[data-section="soir"].on'));
+      for (const section of ['equipe', 'ligue']) {
+        await page.click(`.navtab[data-section="${section}"]`);
+        const sous = await page.$$eval('#sa-sousnav [data-sa-sous]', bs => bs.map(b => b.dataset.saSous));
+        for (const k of sous) {
+          await page.click(`#sa-sousnav [data-sa-sous="${k}"]`);
+          await pause(60);
+          etape(`${section}, ${k} : l'écran a du contenu`, (await texte(page, '#sa-vue')).length > 30 && await page.$(`#sa-sousnav [data-sa-sous="${k}"].on`));
+          await propre(`${section}, ${k}`);
+          if (k === 'joueurs') {
+            await page.click('#sa-vue .joueur[data-sa-carte] .joueur-id');
+            await pause(250);
+            etape('la carte d\'un joueur à toi : un carton recto', await vu('#carte .carton-recto'));
+            await page.click('#carte .fiche-plaque [data-retourner]');
+            await pause(600);
+            etape('elle se retourne : ses stats au verso', await page.$('#carte .fiche.au-verso') && await vu('#carte .carton-verso .verso-stats'));
+            await propre('la carte d\'un joueur');
+            await page.keyboard.press('Escape');
+            await pause(100);
+          }
+        }
+      }
+      await page.click('.navtab[data-section="soir"]');
+      await pause(60);
+      const pose = await page.$('[data-sa-affiche]:not([disabled])');
+      if (pose) { const n = await compte(page, '[data-sa-affiche]'); await pose.click(); await pause(60); etape('une affiche se pose', (await compte(page, '[data-sa-affiche]')) !== n || !/posée/.test(await texte(page, '#avis'))); }
+      continue;
+    }
+    /* Le premier gros match : son repêchage des champions, puis les arrêts. */
+    if (!fait.repechage && await vu('[data-sa-repechage]')) {
+      fait.repechage = true;
+      await page.click('[data-sa-repechage]');
+      await pause(200);
+      etape('le repêchage des champions', await vu('#repechage'));
+      await propre('le repêchage des champions');
+      const ban = await page.$('#repechage [data-ban]:not([disabled]):not(.banni)');
+      if (ban) await ban.click();
+      await pause(60);
+      await page.click('#repe-jouer');
+      await pause(250);
+      etape('la partie part au premier arrêt', await page.$('#sa-vue .intention'));
+      continue;
+    }
+    if (!fait.appel && await vu('[data-sa-appel]')) {
+      const b = await page.$('[data-sa-appel]:not([disabled])');
+      if (b) {
+        fait.appel = true;
+        const avant = await compte(page, '[data-sa-appel]');
+        await b.click();
+        await pause(60);
+        etape('une carte jouée quitte ta main', (await compte(page, '[data-sa-appel]')) !== avant || !!(await page.$('#sa-vue .intention')));
+        await page.click('[data-sa-reprendre]');
+        await pause(1200);
+        etape('la partie reprend en direct, jusqu\'au prochain arrêt', await vu('#direct') && (await compte(page, '#direct .tf-joueur .tf-nom')) === 10 && (await compte(page, '#direct .tf-tour')) === 22);
+        await propre('le direct');
+        await page.click('#dt-fin').catch(() => {});
+        await pause(200);
+        if (await vu('#direct')) await page.click('#direct [data-retour]').catch(() => {});
+        await pause(100);
+        etape('au deuxième arrêt, on revient au banc', !(await vu('#direct')) && await page.$('#sa-vue .intention'));
+        continue;
+      }
+    }
+    /* Après une partie : le sommaire et le direct. */
+    if (!fait.sommaire && await vu('#sa-vue [data-sommaire]')) {
+      fait.sommaire = true;
+      await page.click('#sa-vue [data-sommaire]');
+      await pause(250);
+      etape('le sommaire d\'une partie : ses étoiles et sa Faille', await vu('#sommaire') && (await compte(page, '#sommaire .etoiles-liste li')) === 3 && await page.$('#sommaire .tf-carte'));
+      await propre('le sommaire');
+      await page.click('#sommaire [data-direct]');
+      await pause(1500);
+      etape('elle se regarde au direct', await vu('#direct') && (await compte(page, '#direct .tf-camp')) === 12);
+      await page.keyboard.press('Escape');
+      await pause(100);
+      if (await vu('#sommaire')) await page.keyboard.press('Escape');
+      await pause(100);
+      continue;
+    }
+    if (t === 'un gros match') { matchs++; tours = true; }
+    const g = await avancerUn(page);
+    gestes++;
+    if (g === 'fin') break;
+    if (!g) { bloque = `${t} : ${(await texte(page, '#sa-actions')).slice(0, 80)}`; break; }
+    await pause(g === 'direct' ? 30 : 5);
   }
-  if (o === 'parties') {
-    const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 5000 }), page.click('#parties [data-exporter]')]);
-    const fichier = path.join(os.tmpdir(), `faille-smoke-${process.pid}.json`);
-    await dl.saveAs(fichier);
-    etape('une partie s\'exporte', JSON.parse(fs.readFileSync(fichier, 'utf8')).faille === 1);
-    await page.setInputFiles('#importer', fichier);
-    await pause(1500);
-    etape('et s\'importe', await visible('#bati') || await visible('#split') || await visible('#bilan'));
-    fs.rmSync(fichier, { force: true });
+  etape('l\'année se joue jusqu\'à sa fin', !bloque && await vu('[data-sa-nouvelle]'), bloque || `${gestes} gestes, ${scenes.size} écrans, ${ouvertures} pochettes`);
+  etape('elle est passée par des gros matchs, un repêchage, une carte, un sommaire', tours && fait.repechage && fait.appel && fait.sommaire, Object.keys(fait).join(', '));
+  await propre('la fin de l\'année');
+
+  /* Le menu. */
+  const etat = await texte(page, '#teteEtat');
+  for (const o of ['deblocages', 'collection', 'palmares', 'regles', 'parties']) {
     await page.click('#menuBtn');
-    await pause(200);
-    continue;
-  }
-  await page.keyboard.press('Escape');
-  await pause(150);
-}
-await page.click('#m-titre');
-await pause(300);
-etape('quitter vers le titre', await visible('#titre') && !!(await page.$('#t-continuer')));
-
-/* 8. Rechargée, la page reprend la même partie. */
-const avant = await page.$eval('#t-continuer small', e => e.textContent);
-await page.reload();
-await page.waitForSelector('#t-continuer', { timeout: 15000 });
-await page.click('#t-continuer');
-await pause(1500);
-const apres = await page.$eval('#teteEtat', e => e.textContent);
-etape('« Continuer » reprend la partie', /split/i.test(apres), `${avant} → ${apres}`);
-
-/* 9. LE 18-0 : la roulette, le vestiaire, le split d'un coup, les séries partie par partie, le bilan. Puis l'exhibition. */
-await page.click('#menuBtn');
-await pause(200);
-await page.click('#m-titre');
-await pause(300);
-await page.click('#t-nouvelle');
-await pause(200);
-await page.click('#depart [data-mode="dixhuit"]');
-await pause(200);
-etape('le 18-0 se choisit au départ : ni coach, ni déblocage', !!(await page.$('#depart [data-mode="dixhuit"].on')) && !(await page.$('#depart [data-coach-choisi]')) && /18-0/.test(await page.$eval('#d-commencer', e => e.textContent)));
-await page.click('#d-commencer');
-await pause(400);
-etape('le 18-0 part à la roulette', await visible('#bati') && await visible('#roulette') && !(await visible('#pack')));
-for (let k = 0; k < 30 && !(await visible('#jouer')); k++) {
-  await page.click('#roulette');
-  await pause(350);
-  let b = await page.$('#vestiaire-liste button.signer:not([disabled])');
-  while (!b) {
-    const r = await page.$('#relances button:not([disabled])');
-    if (!r) break;
-    await r.click();
-    await pause(350);
-    b = await page.$('#vestiaire-liste button.signer:not([disabled])');
-  }
-  if (!b) { await page.keyboard.press('Escape'); continue; }
-  if (k === 0) {
-    // La carte d'un joueur du vestiaire, puis on signe depuis la rangée.
-    await page.click('#vestiaire-liste .joueur');
-    await pause(200);
-    etape('la carte d\'un joueur du vestiaire : un carton 5:7 dans la série de son année', await visible('#carte .carton-recto') && !!(await page.$('#carte .fiche[class*="cs-"]')));
-    const boite = await page.$eval('#carte .carton-recto', e => { const r = e.getBoundingClientRect(); return r.width / r.height; });
-    etape('le carton est au format 5:7', Math.abs(boite - 5 / 7) < 0.02, boite.toFixed(3));
-    await page.click('#carte .fiche-plaque [data-retourner]');
-    await pause(700);
-    etape('la carte se retourne : les stats au verso', !!(await page.$('#carte .fiche.au-verso')) && await visible('#carte .carton-verso .verso-stats'));
-    await sansDebordement('la carte');
+    await pause(100);
+    if (o === 'deblocages') await propre('le menu');
+    await page.click(`#menu [data-ouvrir="${o}"]`);
+    await pause(250);
+    etape(`le menu ouvre ${o}`, await vu(`#${o}`));
+    await propre(o);
+    if (o === 'collection') {
+      for (const l of await page.$$('#collection .album-ligne')) if (!/Aucune/.test(await l.innerText())) { await l.click(); break; }
+      await pause(500);
+      await propre('un album');
+      await page.click('#album [data-carte-col]');
+      await pause(250);
+      etape('une carte de ta collection, son édition', await page.$('#carte .verso-edition') && await page.$('#carte .fiche[class*="ed-"]'));
+      await page.keyboard.press('Escape');
+      await page.keyboard.press('Escape');
+    }
+    if (o === 'parties') {
+      const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 5000 }), page.click('#parties [data-exporter]')]);
+      const fichier = path.join(os.tmpdir(), `faille-smoke-${process.pid}.json`);
+      await dl.saveAs(fichier);
+      etape('une partie s\'exporte', JSON.parse(fs.readFileSync(fichier, 'utf8')).faille === 1);
+      await page.setInputFiles('#importer', fichier);
+      await pause(1500);
+      etape('et s\'importe, au même point', await vu('#saison') && (await texte(page, '#teteEtat')) === etat, await texte(page, '#teteEtat'));
+      fs.rmSync(fichier, { force: true });
+      break;
+    }
     await page.keyboard.press('Escape');
+    await page.keyboard.press('Escape');
+    await pause(100);
+    if (await vu('#menu')) await page.keyboard.press('Escape');
+  }
+
+  /* Une année neuve, laissée en plan, se reprend après un rechargement. */
+  await page.click('[data-sa-nouvelle]');
+  await pause(200);
+  await page.click('#d-commencer');
+  await page.waitForSelector('#saison:not([hidden])');
+  for (let k = 0; k < 12; k++) { if (await vu('#ouverture')) await page.keyboard.press('Escape'); else await avancerUn(page); await pause(60); }
+  if (await vu('#ouverture')) await page.keyboard.press('Escape');
+  await pause(100);
+  const avant = [await texte(page, '#teteEtat'), await texte(page, '#sa-vue')];
+  await page.reload();
+  await page.waitForSelector('#t-continuer', { timeout: 15000 });
+  await page.click('#t-continuer');
+  await page.waitForSelector('#saison:not([hidden])', { timeout: 15000 });
+  await pause(200);
+  const apres = [await texte(page, '#teteEtat'), await texte(page, '#sa-vue')];
+  etape('« Continuer » reprend l\'année au même écran', avant.join() === apres.join(), `${avant[0]} → ${apres[0]}`);
+}
+
+/* ---- LE 18-0, L'EXHIBITION, SUR LA FAILLE ---- */
+async function autres() {
+  const page = await ouvrir(), pause = ms => page.waitForTimeout(ms), vu = sel => visible(page, sel), propre = ou => sansDebordement(page, ou);
+  await page.click('#t-nouvelle');
+  await pause(150);
+  await page.click('#depart [data-mode="dixhuit"]');
+  await pause(150);
+  etape('le 18-0 se choisit au départ : aucun coach', await page.$('#depart [data-mode="dixhuit"].on') && !(await page.$('#depart [data-coach-choisi]')));
+  await page.click('#d-commencer');
+  await page.waitForSelector('#bati:not([hidden])', { timeout: 15000 });
+  for (let k = 0; k < 30 && !(await vu('#jouer')); k++) {
+    await page.click('#roulette');
+    await pause(350);
+    const signer = '#vestiaire-liste button.signer:not([disabled])';
+    while (!(await page.$(signer))) {
+      const r = await page.$('#relances button:not([disabled])');
+      if (!r) break;
+      await r.click();
+      await pause(350);
+    }
+    if (!(await page.$(signer))) { await page.keyboard.press('Escape'); await pause(100); continue; }
+    if (k === 0) {
+      await propre('le vestiaire');
+      await page.click('#vestiaire-liste .joueur');
+      await pause(250);
+      const forme = await page.$eval('#carte .carton-recto', e => { const r = e.getBoundingClientRect(); return r.width / r.height; }).catch(() => 0);
+      etape('la carte d\'un joueur du vestiaire : un carton 5:7 de sa série', Math.abs(forme - 5 / 7) < 0.02 && await page.$('#carte .fiche[class*="cs-"]'), forme.toFixed(3));
+      await page.keyboard.press('Escape');
+      await pause(150);
+    }
+    await page.click(signer);
     await pause(150);
   }
-  await b.click();
-  await pause(150);
-}
-await sansDebordement('le repêchage du 18-0');
-etape('le cinq du 18-0 est complet', await visible('#jouer'));
-await page.click('#jouer');
-await pause(2500);
-etape('le 18-0 joue le split d\'un coup, droit au classement', await visible('#split') && await visible('#series') && !(await visible('#journee')) && !!(await page.$('#vue .classement li')) && (await page.$$('.navtab:not([hidden])')).length === 4);
-await page.click('.navtab[data-section="bureau"]');
-await pause(200);
-etape('au 18-0, le Bureau sans décision ni plan', !(await page.$('#vue [data-choix]')) && !(await page.$('#ouvrir-strategie')) && (await page.$$('.soustab')).length === 2);
-await sansDebordement('le Bureau du 18-0');
-for (let k = 0; k < 40 && !(await visible('#bilan')); k++) {
-  if (await visible('#repechage')) { etape('au 18-0, le jeu repêche', false); break; }
-  for (const id of ['#series', '#ronde', '#bilan-ouvrir']) {
-    if (await visible(id)) { await page.click(id); await pause(350); break; }
-  }
-}
-etape('le bilan du 18-0 finit la partie', await visible('#bilan') && !!(await page.$('#bilan-nouvelle')) && /18-0/.test(await page.$eval('#bilan h1', e => e.textContent)));
-await sansDebordement('le bilan du 18-0');
-await page.click('#bilan-titre');
-await pause(300);
-await page.click('#t-exhibition');
-await page.waitForSelector('#exhib-jouer:not([disabled])', { timeout: 15000 });
-etape('l\'exhibition : deux vrais vestiaires', await visible('#exhibition') && (await page.$$('#exhibition .case')).length === 2);
-await page.click('#exhib-jouer');
-await pause(2000);
-etape('l\'exhibition se joue en direct', await visible('#direct') && (await page.$$('#direct .tf-joueur .tf-nom')).length === 10);
-await page.click('#dt-fin');
-await pause(200);
-await page.click('#direct [data-retour]');
-await pause(150);
+  await propre('le repêchage du 18-0');
+  etape('le cinq du 18-0 est complet', await vu('#jouer') && (await compte(page, '#alignement .case.pleine')) === 5);
+  await page.click('#jouer');
+  await page.waitForSelector('#split:not([hidden]) .classement li', { timeout: 15000 });
+  etape('le split se joue d\'un coup, droit au classement', await vu('#series'));
+  for (const k of ['soir', 'calendrier', 'meneurs', 'classement']) { await page.click(`#sousnav [data-sous="${k}"]`); await pause(60); await propre(`le 18-0, ${k}`); }
+  for (let k = 0; k < 40 && !(await vu('#bilan-nouvelle')); k++) for (const id of ['#series', '#ronde', '#bilan-ouvrir']) if (await vu(id)) { await page.click(id); await pause(120); break; }
+  etape('le 18-0 finit par son bilan', await vu('#bilan-nouvelle') && await page.$('#vue .annonce'));
+  await propre('le bilan du 18-0');
+  await page.click('#bilan-titre');
+  await pause(200);
 
+  await page.click('#t-exhibition');
+  await page.waitForSelector('#exhib-jouer:not([disabled])', { timeout: 15000 });
+  await propre('l\'exhibition');
+  await page.click('#exhib-jouer');
+  await pause(1500);
+  etape('l\'exhibition se joue en direct', await vu('#direct') && (await compte(page, '#direct .tf-joueur .tf-nom')) === 10);
+  await page.click('#dt-fin');
+  await pause(200);
+  etape('la fin du direct', await page.$('#direct .dt-fin'));
+  for (let k = 0; k < 4 && (await vu('#direct') || await vu('#exhibition')); k++) { await page.keyboard.press('Escape'); await pause(150); }
+  etape('le retour ramène au titre', await vu('#t-exhibition') && !(await vu('#exhibition')));
+}
+
+async function faille() {
+  const page = await ouvrir(), vu = sel => visible(page, sel), propre = ou => sansDebordement(page, ou);
+  etape('le titre offre Sur la Faille', await vu('#t-faille'));
+  /* L'horloge de la page avance d'elle-même, pour voir la fin sans attendre dix minutes. */
+  await page.click('#t-faille');
+  await page.waitForSelector('#coach-jouer:not([disabled])', { timeout: 15000 });
+  await propre('Sur la Faille, le départ');
+  await page.click('#coach [data-coach-niveau="tranquille"]');
+  await page.clock.install();
+  // Dix images par seconde de cette horloge : dessiner soixante fois ce qu'on ne regarde pas prendrait des minutes.
+  await page.evaluate(() => { window.requestAnimationFrame = f => setTimeout(() => f(performance.now()), 100); });
+  await page.click('#coach-jouer');
+  await page.waitForSelector('#fa-carte', { timeout: 15000 });
+  await page.clock.runFor(4000);
+  etape('la partie est partie, tes cinq sous la main', (await compte(page, '#fa-cinq [data-fa-role]')) === 5 && /[1-9]/.test(await texte(page, '#fa-temps')), await texte(page, '#fa-temps'));
+  await propre('Sur la Faille');
+  await page.click('#fa-cinq [data-fa-role="milieu"]');
+  const pips = () => page.$eval('#fa-voix', e => e.innerHTML), plein = await pips();
+  await page.click('#fa-carte', { position: { x: 180, y: 180 } });
+  await page.clock.runFor(300);
+  etape('un ordre coûte de la voix', (await pips()) !== plein);
+  await page.click('#fa-pause');
+  await page.clock.runFor(200);
+  const arret = await texte(page, '#fa-temps');
+  await page.clock.runFor(3000);
+  etape('la pause arrête la partie', (await texte(page, '#fa-temps')) === arret, arret);
+  await page.click('#fa-pause');
+  for (let k = 0; k < 3; k++) await page.click('#fa-vite');
+  for (let k = 0; k < 160 && !(await page.$('#fa-fini')); k++) {
+    await page.clock.runFor(6000);
+    if (k % 4 === 0) await page.click('#coach [data-fa-ordre]:not([disabled])', { timeout: 300 }).catch(() => {});
+  }
+  etape('la partie va jusqu\'à sa fin', await page.$('#fa-fini'), (await texte(page, '#coach')).slice(0, 90));
+  await propre('Sur la Faille, la fin');
+}
+
+const pannes = await Promise.all([saison(), autres(), faille()].map(p => p.then(() => null, err => err.message.split('\n').slice(0, 3).join(' '))));
+exiger('les trois parcours vont au bout', !pannes.some(Boolean), pannes.filter(Boolean).join(' · '));
 exiger('rien ne déborde à 390 px', !debordements.length, debordements.join(', ') || `${etapes.length} étapes`);
 exiger('tout est atteignable : rien sous le pli sans défilement, rien de coupé', !horsDePortee.length, horsDePortee.slice(0, 4).join(' · ') + (horsDePortee.length > 4 ? ` (+${horsDePortee.length - 4} écrans)` : ''));
 exiger('aucune cible sous 44 px', !petites.size, [...petites].map(([f, ou]) => `${f} (${ou})`).join(' · '));
+exiger('rien à moins de 8 px des bords', !colles.size, [...colles].slice(0, 6).map(([f, ou]) => `${f} (${ou})`).join(' · '));
 exiger('zéro erreur dans la console', !erreurs.length, erreurs.slice(0, 3).join(' · '));
 informer('le parcours', `${etapes.length} étapes`);
 await navigateur.close();

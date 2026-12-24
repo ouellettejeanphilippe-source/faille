@@ -16,7 +16,7 @@
  *                   la partie calibrée ;
  *   la composition  les classes des cinq champions (Data Dragon) donnent la
  *                   forme de la partie, comptées contre la composition MOYENNE
- *                   des vraies équipes (REFERENCE, mesurée par check_rogue) :
+ *                   des vraies équipes (REFERENCE, mesurée par check_pouvoirs) :
  *                   une composition ordinaire ne change rien.
  *
  * L'adversaire bannit tes plus joués (bansAuto) : tu le sais d'avance, et
@@ -42,7 +42,7 @@ const COMPOSITION = {
   combattant: { ligne: 0.05, tardif: -0.08 },  // la phase de lignes, puis il s'essouffle
   soutien: { objectifs: 0.04, rythme: 0.97 },  // la vision autour des objectifs
 };
-/* La composition moyenne des vraies équipes, chacun sur son plus joué — mesurée sur les shards (check_rogue). */
+/* La composition moyenne des vraies équipes, chacun sur son plus joué — mesurée sur les shards (check_pouvoirs). */
 export const REFERENCE = { assassin: 0.54, tireur: 0.78, tank: 0.84, mage: 1.27, combattant: 0.85, soutien: 0.73 };
 
 /** Les champions d'un joueur du moteur qu'il peut prendre : son bassin, moins ce qui est interdit. */
@@ -106,7 +106,7 @@ export function effetsDeComposition(n) {
 }
 
 /** Les effets d'un repêchage sur les canaux du moteur. `classes` : data/champions.json (classes). */
-export function effetsDuRepechage(eq, choix, classes) {
+function effetsDuRepechage(eq, choix, classes) {
   return { ...effetsDeComposition(classesDe(choix, classes)), confort: Object.fromEntries(ROLES.map(r => [r, confort(eq.cinq[r], choix[r])])) };
 }
 
@@ -124,20 +124,6 @@ function brouillon(L, s, classes, { mesBans = null, mesChoix = null, toi = 0 }) 
     repechage: { contreMoi, bans, choix: s.a === toi ? [choixMoi, choixEux] : [choixEux, choixMoi] },
     effets: s.a === toi ? [effMoi, effEux] : [effEux, effMoi],
   };
-}
-
-/*
- * LE REPÊCHAGE D'UNE SÉRIE de la ligue L où joue l'équipe `toi` (0 : ton
- * cinq). `mesBans` et `mesChoix` : les tiens ; absents, le repêchage
- * automatique (bansAuto, choixParDefaut). Pose s.repechage (ce qui
- * s'affiche) et s.effets (ce que js/sim.js joue), dans l'ordre de la série
- * (a, b), pour toutes ses parties.
- */
-export function repecher(L, s, classes, options = {}) {
-  const b = brouillon(L, s, classes, options);
-  s.repechage = b.repechage;
-  s.effets = b.effets;
-  return s;
 }
 
 /*

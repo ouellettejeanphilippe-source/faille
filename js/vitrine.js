@@ -39,11 +39,11 @@ export function ecranDeblocages(m) {
   const couleurs = Object.entries(COULEURS).map(([id, a]) => article(m, 'couleur', id, a, `<span class="pastille" style="--pastille:${a.hex}"></span>`)).join('');
   return `<h2>Déblocages</h2>
     <p class="etat">🏅 <b>${md.reste}</b> à dépenser · ${md.gagnees} gagnées à vie · rang <b>${esc(r.nom)}</b>${r.suivant ? `, ${esc(r.suivant.nom)} dans ${r.suivant.manque} 🏅` : ''}</p>
-    <p class="sous">Une run rapporte ${MEDAILLES.split} 🏅 par split joué, ${MEDAILLES.mandat} par mandat rempli, ${MEDAILLES.ronde} par ronde de séries gagnée, ${MEDAILLES.titre} par titre, et ${MEDAILLES.run} de plus quand elle est gagnée. Le rang suit tout ce que tu as gagné, dépensé ou non.</p>
-    <h3>Pour tes prochaines runs</h3><ul class="articles">${deb}</ul>
+    <p class="sous">Une année rapporte ${MEDAILLES.demande} 🏅 par demande du proprio tenue, ${MEDAILLES.ronde} par série gagnée, ${MEDAILLES.titre} par titre de split, ${MEDAILLES.msi} pour le MSI, ${MEDAILLES.mondial} pour le Mondial, et une par tranche de ${MEDAILLES.jetons} jetons en caisse à la fin. Le rang suit tout ce que tu as gagné, dépensé ou non.</p>
+    <h3>Pour tes prochaines années</h3><ul class="articles">${deb}</ul>
     <h3>Le nom de ton club</h3><ul class="articles">${clubs}</ul>
     <h3>Ses couleurs</h3><ul class="articles">${couleurs}</ul>
-    <p class="sous">Ce que tu portes vaut à la prochaine run : une run garde le club de son départ.</p>`;
+    <p class="sous">Ce que tu portes vaut à la prochaine année : une partie garde le club de son départ.</p>`;
 }
 
 /** LE PALMARÈS : le panthéon, les trophées de tes joueurs, tes runs. */
@@ -52,7 +52,7 @@ export function ecranPalmares(m) {
   const runs = runsDe(m);
   const recs = Object.entries(RECORDS).filter(([id]) => records[id]).map(([id, [ico, nom, unite]]) => {
     const x = records[id];
-    return `<li class="trophee"><span class="jeu-ico">${ico}</span><span class="jeu-id"><b>${esc(nom)}</b><small>${String(x.val).replace('.', ',')} ${unite} · ${esc(x.quoi)} · run ${x.run}, split ${x.split}${x.club ? `, ${esc(x.club)}` : ''}</small></span></li>`;
+    return `<li class="trophee"><span class="jeu-ico">${ico}</span><span class="jeu-id"><b>${esc(nom)}</b><small>${String(x.val).replace('.', ',')} ${unite} · ${esc(x.quoi)} · run ${x.run}, étape ${x.split}${x.club ? `, ${esc(x.club)}` : ''}</small></span></li>`;
   }).join('');
   const parTrophee = Object.entries(TROPHEES).map(([id, [ico, nom]]) => {
     const qui = trophees.filter(t => t.id === id);
@@ -60,13 +60,13 @@ export function ecranPalmares(m) {
   }).join('');
   const lignes = runs.map(r => {
     const titres = r.passes.filter(p => p.champion).length;
-    return `<li class="run-ligne"><span class="jeu-id"><b>${esc(r.club ? r.club.nom : 'Ton cinq')}${r.exig ? ` · 🔺 ${r.exig}` : ''} · ${r.passes.length} split${r.passes.length > 1 ? 's' : ''}</b>
+    return `<li class="run-ligne"><span class="jeu-id"><b>${esc(r.club ? r.club.nom : 'Ton cinq')}${r.exig ? ` · 🔺 ${r.exig}` : ''} · ${r.annee ? 'la saison' : r.mode === 'dixhuit' ? 'le 18-0' : `${r.passes.length} split${r.passes.length > 1 ? 's' : ''}`}</b>
       <small>${date(r.debut)} · ${FINS[r.fin] || 'En cours'}${titres ? ` · ${titres} titre${titres > 1 ? 's' : ''}` : ''} · ${r.passes.map(p => `${p.fiche[0]}-${p.fiche[1]}`).join(', ')}</small></span><span class="prix">${r.medailles} 🏅</span></li>`;
   }).join('');
   return `<h2>Le palmarès</h2>
     <h3>Le panthéon</h3>${recs ? `<ul class="trophees">${recs}</ul>` : '<p class="sous">Tes records viendront avec ton premier split joué.</p>'}
     <h3>Les trophées de tes joueurs</h3>${parTrophee ? `<ul class="trophees">${parTrophee}</ul>` : '<p class="sous">Aucun encore : le joueur du split, le bourreau, l\'intouchable, le roi de l\'or, le joueur de la finale.</p>'}
-    <h3>Tes runs · ${runs.length}</h3>${lignes ? `<ul class="runs">${lignes}</ul>` : '<p class="sous">Aucune run jouée.</p>'}`;
+    <h3>Tes parties · ${runs.length}</h3>${lignes ? `<ul class="runs">${lignes}</ul>` : '<p class="sous">Aucune partie jouée.</p>'}`;
 }
 
 /* Les cartes d'un split à la collection. */
@@ -87,7 +87,7 @@ export function ecranCollection(m, index, totaux) {
   }).join('');
   return `<h2>Ta collection</h2>
     <p class="etat">${col.size} carte${col.size > 1 ? 's' : ''} · ${galons} galon${galons > 1 ? 's' : ''}</p>
-    <p class="sous">Chaque joueur passé chez toi — signé, pigé, sorti d'un pack — y entre, une copie par run ; ses copies font son édition : deux, le Cadre ; trois, le Hors-cadre ; cinq, l'Or ; huit, la Holo. Ses galons s'y gravent.</p>
+    <p class="sous">Chaque joueur passé chez toi — signé, sorti de ton classeur, échangé — y entre, une copie par partie ; ses copies font son édition : deux, le Cadre ; trois, le Hors-cadre ; cinq, l'Or ; huit, la Holo. Ses galons s'y gravent.</p>
     <ul class="albums">${lignes}</ul>`;
 }
 

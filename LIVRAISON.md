@@ -397,7 +397,25 @@ Les tranches suivent les couches de `/map-systems` : les juges d'abord (sans eux
   - Les fichiers : js/menu.js, js/depart.js, js/main.js ; smoke.
 - **Pas maintenant** (Q4) : Sur la Faille (le jumeau de Sur glace) et un plateau (le jumeau de Sur table). À revoir après P19.
 
+## Jalon 9 — La saison, le match à cartes, Sur la Faille
+
+Le devis : `docs/refonte-saison.md`. Il remplace ce qui restait ouvert au jalon 8 sur l'ancien Rogue ; ses juges `check_gestion`, `check_rogue`, `check_plan_de_match`, `check_robot`, `check_profondeur` et `essai_rogue` sont partis avec lui.
+
+- [x] L'année : printemps, MSI, été, Mondial (`js/saison.js`, `js/tournoi.js`) — `check_saison`
+- [x] Dix signés, la fraîcheur, les demandes, le rival, l'élite, les affiches, le marché, les histoires — `check_saison`
+- [x] Le match à cartes et le banc (`js/cartes.js`, `js/pieces.js`) — `check_cartes`
+- [x] Les pouvoirs et les liens gardent leurs bornes — `check_pouvoirs`
+- [x] Le méta : le contrôle du club, les exigences, les médailles d'avant gardées — `check_meta`
+- [x] Les 18-0 d'avant se rejouent pareil ; l'ancien Rogue est soldé — `check_sauvegardes`
+- [x] Sur la Faille (`js/coach-sim.js`, `js/coach-jeu.js`) — `check_coach`
+- [x] Le parcours à 390 × 844, les quatre modes — `smoke`
+- [ ] La politique de Riot : JP tranche (`docs/donnees.md`)
+- [ ] L'essai de JP : le plaisir d'un arrêt, le rythme d'un quart, le poids des ordres
+- [ ] Refaire l'index de parité (`/parite`)
+
 ## Journal
+
+- 2026-12-24 — Jalon 9 : la saison remplace l'ancien Rogue (le printemps, le MSI, l'été, le Mondial ; dix signés, un banc de pièces, le match à cartes à quatre arrêts), et Sur la Faille arrive, un mode coach en temps réel. Mesuré : le robot malin gagne le Mondial 6 fois sur 64 à sa première année, et 63 % de ses gros matchs ; sans ses cartes, 52 %. Six fichiers de jeu et six juges partis ; les bornes des pouvoirs et des liens gardées dans `check_pouvoirs`. La politique de Riot relue : elle interdit sa propriété intellectuelle dans un jeu, même gratuit ; JP tranche.
 
 - 2026-10-10 — Jalon 0 : le dépôt, la coquille, le script Leaguepedia, les vérifications rapides et la CI.
 - 2026-10-10 — Jalon 1 commencé : les Mondiaux de 2011 à 2025, le catalogue des quatre ligues, la récolte élargie (objectifs, vision, objets, classes), `js/cotes.js` et ses remplacements par époque, `check_cotes`.

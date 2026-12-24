@@ -1,10 +1,10 @@
 /*
- * LE MOTEUR D'AVANT LA VERSION 6 DE LA SAUVEGARDE, GELÉ. Une partie de Rogue
+ * LE MOTEUR D'AVANT LA VERSION 6 DE LA SAUVEGARDE, GELÉ. Une partie
  * est un journal d'actions rejoué sous sa graine (js/partie.js) : changer le
- * moteur changerait les parties d'une run en cours. Les sauvegardes v ≤ 5
+ * moteur changerait les parties en cours. Les sauvegardes v ≤ 5
  * jouent donc ce moteur-ci, tel qu'il était le 30 octobre 2026, au tirage
- * près ; check_gestion le prouve sur une run de la version 5 (scripts/lib/
- * partie-v5.json). Rien ne se règle ici : le moteur d'aujourd'hui est
+ * près ; check_sauvegardes le prouve sur des 18-0 de la version 5 (scripts/lib/
+ * sauvegardes-18.json). Rien ne se règle ici : le moteur d'aujourd'hui est
  * js/moteur.js (MOTEUR.md).
  *
  * Il jouait par événements, un tour de 30 secondes à la fois, de 15 à 80

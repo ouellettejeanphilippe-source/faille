@@ -5,7 +5,7 @@
  * victoires, jamais en « % ».
  *
  * UN SEUL CHIFFRE, MESURÉ. Le moteur de Faille joue des événements (MOTEUR.md) : aucune formule ne dit d'avance ce
- * qu'une carte rapporte. Chaque effet est donc mesuré en paires (scripts/impact.mjs, le banc de check_rogue) et la
+ * qu'une carte rapporte. Chaque effet est donc mesuré en paires (scripts/impact.mjs, le banc de scripts/lib/paires.mjs) et la
  * table vit dans js/impacts.js : ce que l'écran annonce est la moyenne que le moteur joue, et check_chiffres le
  * remesure sur d'autres ligues. Une ligne sous le bruit ne se dit pas : il lui faut deux erreurs types et un pas qu'on
  * lit sur une feuille (`PAS`). Pur : aucun DOM, aucun hasard.
@@ -55,16 +55,4 @@ export function impactCompose(parts) {
     for (const c of Object.keys(MOTS)) out[c] = [out[c][0] + w * d[c][0], Math.hypot(out[c][1], w * d[c][1])];
   }
   return out;
-}
-
-/** Ce qu'un effet change, en puces (motsDeStats). */
-export const chiffresDe = (cle, { max = 3 } = {}) => motsDeStats(impactDe(cle), max);
-
-/**
- * Ce qu'un effet change, en une phrase : « ≈ +1,1 élimination · −0,7 min par partie », ou « rien de net sur la
- * feuille ». `quand` : un pouvoir, qui se lit les parties où il joue.
- */
-export function phraseDe(cle, { quand = false, ...opts } = {}) {
-  const l = chiffresDe(cle, opts);
-  return l.length ? `≈ ${l.map(x => x.txt).join(' · ')} ${quand ? 'les parties où il joue' : 'par partie'}` : 'rien de net sur la feuille';
 }

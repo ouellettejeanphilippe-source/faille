@@ -39,8 +39,8 @@ const BORNES = {
 };
 const MULTIPLIE = new Set(['rythme', 'siege', 'fin']);
 
-/** La somme de plusieurs sources d'effets (null permis), chaque canal dans sa borne. */
-export function sommerEffets(sources) {
+/** Plusieurs sources d'effets (null permis) en une seule, sans borne : ce qu'une équipe porte d'une partie à l'autre. */
+export function additionner(sources) {
   const e = { ...NEUTRE, confort: Object.fromEntries(ROLES.map(r => [r, 0])) };
   for (const src of sources) {
     if (!src) continue;
@@ -50,6 +50,12 @@ export function sommerEffets(sources) {
       else e[c] += v;
     }
   }
+  return e;
+}
+
+/** La somme de plusieurs sources d'effets, chaque canal dans sa borne : ce que le moteur joue. */
+export function sommerEffets(sources) {
+  const e = additionner(sources);
   const borner = (v, [a, b]) => Math.max(a, Math.min(b, v));
   for (const c of Object.keys(NEUTRE)) e[c] = borner(e[c], BORNES[c]);
   for (const r of ROLES) e.confort[r] = borner(e.confort[r], BORNES.confort);

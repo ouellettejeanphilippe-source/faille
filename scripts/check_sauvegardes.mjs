@@ -1,21 +1,11 @@
 /*
- * LES VIEILLES PARTIES (la Q10, docs/parite-cap82.md B7 et J4 ; Cap 82-0, scripts/check_sauvegardes.mjs). Une partie
- * en cours se rejoue avec les règles d'aujourd'hui : un geste que le jeu ne connaît plus — une carte au plan, un pack
- * de cartes, un adjoint du staff, un coach acheté, un gardé au choix — s'ignore, et l'écran le dit une fois. Ce juge
- * recharge des parties gelées par le code d'avant (scripts/lib/sauvegardes-v8.json : des runs du robot sous les
- * versions 5 à 8, finies et coupées en cours de split, avec leur staff, leurs cartes, leurs packs, leurs stratégies),
- * et exige :
+ * LES VIEILLES PARTIES. Une partie en cours se rejoue avec les règles d'aujourd'hui : un geste que le jeu ne connaît plus
+ * s'ignore, compté, et l'écran le dit une fois. Un 18-0 d'avant se reprend ; une run de l'ancien Rogue (version 9 et
+ * moins) est soldée : ses médailles et ses cartes sont au méta, elle ne se rejoue plus (js/main.js, `soldee`).
  *
- *   1. chacune se recharge sans planter, et ses gestes d'avant s'ignorent, comptés ;
- *   2. son moteur reste celui de sa version (une partie d'avant la version 6 joue js/moteur-v1.js) ;
- *   3. elle se rejoue pareil deux fois, et regardée, elle ne garde que ses gestes qui jouent : rechargée encore, rien
- *      ne s'ignore plus (« l'écran le dit une fois ») ;
- *   4. elle se joue encore : la décision qui attend, la journée, la ronde, le bilan ;
- *   5. le méta n'est jamais réécrit : un split noté reste tel qu'il a été joué, une fin notée reste notée, une carte
- *      entrée à la collection y reste.
- *
- * Les parties tirent leurs joueurs des shards : rebâtis, elles partent ailleurs. Elles ne se jugent donc que sur les
- * shards où elles ont été gelées (`shards`) ; ailleurs, le juge le dit.
+ * Les 18-0 gelés (scripts/lib/sauvegardes-18.json) l'ont été par le code d'avant la saison, avec ce qu'ils donnaient : ils
+ * doivent redonner le même classement et le même champion, au moteur de leur version (la 5 : js/moteur-v1.js). Rebâtis,
+ * les shards changent les joueurs ; ailleurs que sur les leurs, le juge le dit.
  *
  *   node scripts/check_sauvegardes.mjs
  */
@@ -23,89 +13,66 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import { contexte } from './lib/robot.mjs';
-import { rejouer, sauvegarde, appliquer, enAttente, nouvellePartie } from '../js/partie.js';
+import { rejouer, sauvegarde } from '../js/partie.js';
 import { nouveauMeta, noter } from '../js/meta.js';
 import { classement } from '../js/sim.js';
+import { jouerPartieV1 } from '../js/moteur-v1.js';
+import { COACHS } from '../js/rogue.js';
+import { lireMonde } from './lib/monde.mjs';
 import { exiger, informer, verdict } from './verdict.mjs';
 
-const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
-const DOSSIER = path.join(ROOT, 'data/splits');
-const { ctx } = contexte();
-const hacher = x => createHash('sha1').update(x).digest('hex').slice(0, 16);
-const shards = fs.existsSync(DOSSIER) ? hacher(Buffer.concat(fs.readdirSync(DOSSIER).filter(f => f.endsWith('.json')).sort().map(f => fs.readFileSync(path.join(DOSSIER, f))))) : null;
-const empreinte = P => JSON.stringify({ etape: P.etape, run: P.run, main: P.main, strategie: P.strategie, ligue: P.L && [P.L.jour, classement(P.L).map(l => [l.i, l.v, l.d])] });
+const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url))), DOSSIER = path.join(ROOT, 'data/splits');
+const { ctx } = lireMonde();
+const shards = createHash('sha1').update(Buffer.concat(fs.readdirSync(DOSSIER).filter(f => f.endsWith('.json')).sort().map(f => fs.readFileSync(path.join(DOSSIER, f))))).digest('hex').slice(0, 16);
+const empreinte = P => JSON.stringify({ etape: P.etape, fin: P.run.fin, table: classement(P.L).map(l => [l.i, l.v, l.d]), champion: P.L.series ? P.L.series.champion : null });
 const relire = sv => { try { return rejouer(JSON.parse(JSON.stringify(sv)), ctx); } catch (err) { return { plante: err.message }; } };
 
-/* Ce que la partie fait ensuite : la décision qui attend, puis la journée, la ronde, les séries, le bilan, le split suivant. */
-function jouerEncore(P) {
-  for (let k = 0; k < 6; k++) {
-    const ev = enAttente(P);
-    const a = ev ? { t: 'evenement', choix: ev.choix[0] }
-      : P.etape === 'split' && P.L.jour < P.L.journees.length ? { t: 'journee' }
-        : P.etape === 'split' && !P.L.series ? { t: 'series' }
-          : P.etape === 'split' && P.L.series.champion === null ? { t: 'ronde' }
-            : P.etape === 'split' ? { t: 'bilan' } : P.etape === 'gardes' ? { t: 'suivant' } : null;
-    if (!a) return;
-    appliquer(P, a, ctx);
-  }
-}
-
-const gelees = JSON.parse(fs.readFileSync(path.join(ROOT, 'scripts/lib/sauvegardes-v8.json'), 'utf8'));
-if (shards !== gelees.shards) {
-  informer('les parties gelées le sont sur d\'autres shards', `les leurs ${gelees.shards}, ceux-ci ${shards} : rebâtis, ils changent les joueurs`);
-} else {
-  const plantees = [], moteurs = [], pasPareil = [], encore = [], restes = [];
-  let ignores = 0, versions = new Set();
-  for (const g of gelees.saves) {
+const geles = JSON.parse(fs.readFileSync(path.join(ROOT, 'scripts/lib/sauvegardes-18.json'), 'utf8'));
+if (shards !== geles.shards) informer('les 18-0 gelés le sont sur d\'autres shards', `les leurs ${geles.shards}, ceux-ci ${shards}`);
+else {
+  const fautes = [], restes = [];
+  for (const g of geles.saves) {
     const P = relire(g.sv);
-    if (P.plante) { plantees.push(`${g.nom} : ${P.plante}`); continue; }
-    versions.add(g.sv.v);
-    ignores += P.ignores;
-    const L = P.L || P.dernier;
-    if (L && L.moteur !== (g.sv.v >= 6 ? 2 : 1)) moteurs.push(`${g.nom} : moteur ${L.moteur}`);
-    const Q = relire(g.sv);
-    if (empreinte(Q) !== empreinte(P) || Q.ignores !== P.ignores) pasPareil.push(g.nom);
+    if (P.plante || empreinte(P) !== JSON.stringify(g.attendu) || P.L.moteur !== g.moteur) { fautes.push(`${g.nom} : ${P.plante || empreinte(P).slice(0, 90)}`); continue; }
     const R = relire(sauvegarde(P));
-    if (R.plante || R.ignores || empreinte(R) !== empreinte(P)) restes.push(`${g.nom} : ${R.plante || `${R.ignores} encore ignorés`}`);
-    try { jouerEncore(P); } catch (err) { encore.push(`${g.nom} : ${err.message}`); }
+    if (R.plante || R.ignores || empreinte(R) !== empreinte(P)) restes.push(g.nom);
   }
-  exiger('chaque partie gelée se recharge, avec les règles d\'aujourd\'hui', !plantees.length, plantees.slice(0, 3).join(' · ') || `${gelees.saves.length} parties, versions ${[...versions].sort().join(', ')}`);
-  exiger('ses gestes d\'avant s\'ignorent, comptés', ignores > 0, `${ignores} gestes ignorés en tout`);
-  exiger('son moteur reste celui de sa version', !moteurs.length, moteurs.join(' · ') || 'v5 : le moteur gelé ; v6 et après : celui d\'aujourd\'hui');
-  exiger('elle se rejoue pareil deux fois', !pasPareil.length, pasPareil.join(', ') || 'au caractère près');
-  exiger('regardée, elle ne garde que ses gestes qui jouent : rechargée, rien ne s\'ignore plus', !restes.length, restes.slice(0, 3).join(' · ') || 'l\'écran le dit une fois');
-  exiger('elle se joue encore', !encore.length, encore.slice(0, 3).join(' · ') || 'la décision, la journée, la ronde, le bilan');
+  exiger('chaque 18-0 d\'avant redonne son classement et son champion, au moteur de sa version', !fautes.length, fautes.slice(0, 2).join(' · ') || `${geles.saves.length} parties`);
+  exiger('regardé, il ne garde que ses gestes qui jouent', !restes.length, restes.join(', ') || 'rechargé, rien ne s\'ignore plus');
+  const g = geles.saves[0].sv, P = relire({ ...g, log: [{ t: 'geste d\'avant' }, ...g.log] });
+  exiger('un geste inconnu s\'ignore, compté', !P.plante && P.ignores === 1 && empreinte(P) === JSON.stringify(geles.saves[0].attendu), P.plante || `${P.ignores} ignoré`);
 }
 
-/* La run de la version 5 gelée le 30 octobre 2026 (scripts/lib/partie-v5.json) : sur ses shards, elle se recharge au moteur gelé. */
-const v5 = JSON.parse(fs.readFileSync(path.join(ROOT, 'scripts/lib/partie-v5.json'), 'utf8'));
-if (shards === v5.shards) {
-  const P = relire(v5.sauvegarde);
-  exiger('la run de la version 5 du 30 octobre se recharge, au moteur gelé', !P.plante && (P.L || P.dernier).moteur === 1, P.plante || `${P.run.passes.length} splits, ${P.ignores} gestes ignorés`);
-} else informer('la run de la version 5 du 30 octobre : gelée sur d\'autres shards', `les leurs ${v5.shards}, ceux-ci ${shards}`);
-
-/* 5. Le méta n'est jamais réécrit : une partie notée, puis rejouée autrement, garde ce qui a été noté. */
+/*
+ * LE MOTEUR D'AVANT LA VERSION 6 : 75 parties jouées le 30 octobre 2026 par le code d'alors (scripts/lib/moteur-v1.json : six
+ * vraies équipes, leurs cartes, leurs coachs, l'empreinte de chaque partie). js/moteur-v1.js les redonne au tirage près ; les
+ * équipes sont dans le fichier, une donnée corrigée à Leaguepedia n'y change rien.
+ */
 {
-  const m = nouveauMeta();
-  const faux = nouvellePartie(3, { coach: 'stratege' });
-  faux.cartes = ['a|b|c|haut', 'a|b|d|jungle'];
-  faux.run.passes = [{ n: 1, mandat: 'series', rempli: true, champion: false, rang: 4, fiche: [11, 7], rondes: 1, trophees: [], galons: [], records: {}, sursis: false }];
-  faux.run.fin = null;
+  const hacher = x => createHash('sha1').update(x).digest('hex').slice(0, 16);
+  const empreinteV1 = f => hacher(JSON.stringify([f.duree, f.gagnant, f.equipes.map(e => [e.k, e.or, e.tours, e.dragons, e.barons, e.herauts, e.inhib, e.joueurs.map(j => [j.k, j.m, j.a, j.or])]), f.fil.length, f.pouvoirs.map(p => [p.t, p.camp, p.id])]));
+  const gelees = JSON.parse(fs.readFileSync(path.join(ROOT, 'scripts/lib/moteur-v1.json'), 'utf8'));
+  const autrement = gelees.parties.filter(p => {
+    const eq = [p.a, p.b].map((x, k) => ({ ...gelees.equipes[x], ...(p.equipeEffets[k] ? { effets: p.equipeEffets[k] } : {}), ...(p.coachs[k] ? { pouvoirs: COACHS[p.coachs[k]].pouvoirs } : {}) }));
+    return empreinteV1(jouerPartieV1(eq[0], eq[1], p.graine, p.effets)) !== p.empreinte;
+  });
+  exiger('le moteur d\'avant la version 6 redonne ses parties gelées', !autrement.length, `${gelees.parties.length - autrement.length} sur ${gelees.parties.length}`);
+}
+
+/* LE MÉTA n'est jamais réécrit : un split noté reste tel qu'il a été joué, une fin notée reste notée, une carte y reste. */
+{
+  const m = nouveauMeta(), passe = plus => ({ n: 1, rempli: true, champion: false, rang: 4, fiche: [11, 7], rondes: 1, trophees: [], galons: [], records: {}, ...plus });
+  const faux = { mode: 'rogue', club: { nom: 'X' }, coach: 'stratege', deb: [], exig: 0, jetons: 0, cartes: ['a|b|c|haut', 'a|b|d|jungle'], run: { passes: [passe({})], fin: null } };
   noter(m, 'p', faux, 1);
   const avant = JSON.stringify(m.parties.p.passes);
-  // La même partie, rejouée avec les règles d'aujourd'hui : son split est sorti autrement, une carte n'y est plus, la run finit.
-  faux.run.passes = [{ ...faux.run.passes[0], rempli: false, rang: 9, fiche: [5, 13], rondes: 0 }, { n: 2, mandat: 'trois', rempli: true, champion: true, rang: 1, fiche: [15, 3], rondes: 3, trophees: [], galons: [], records: {}, sursis: false }];
+  faux.run.passes = [passe({ rempli: false, rang: 9, fiche: [5, 13], rondes: 0 }), passe({ n: 2, champion: true, rang: 1, fiche: [15, 3], rondes: 3 })];
   faux.cartes = ['a|b|c|haut'];
   faux.run.fin = 'gagnee';
   noter(m, 'p', faux, 2);
   const r = m.parties.p;
-  exiger('le méta n\'est jamais réécrit : un split noté reste tel quel, le suivant s\'y ajoute, une carte reste à la collection',
-    JSON.stringify(r.passes.slice(0, 1)) === avant && r.passes.length === 2 && r.passes[1].champion && r.cartes.includes('a|b|d|jungle') && r.fin === 'gagnee' && r.debut === 1,
-    `${r.passes.length} splits notés, ${r.cartes.length} cartes`);
+  exiger('un split noté reste tel quel, le suivant s\'y ajoute, une carte reste à la collection', JSON.stringify(r.passes.slice(0, 1)) === avant && r.passes.length === 2 && r.cartes.includes('a|b|d|jungle') && r.debut === 1, `${r.passes.length} splits, ${r.cartes.length} cartes`);
   faux.run.fin = 'perdue';
   noter(m, 'p', faux, 3);
   exiger('une fin notée reste notée', m.parties.p.fin === 'gagnee');
 }
-
 verdict('Les vieilles parties');

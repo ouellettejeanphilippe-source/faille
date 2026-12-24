@@ -25,7 +25,7 @@ L'outil Agent, un seul message, un appel par terrain demandé. Chacun lit LES DE
 
 | Terrain | Agent | Ce qu'il couvre |
 |---|---|---|
-| `coeur` | `faille-design` | la boucle, le jour à jour, le duel (la série clé), le coach-personnage, l'entraîneur, les adjoints, les cartes, les moments, la courbe de la run |
+| `coeur` | `faille-design` | la boucle, le jour à jour, le duel (la série clé), le coach-personnage, l'entraîneur, le banc, les cartes, les moments, la courbe de la run |
 | `economie` | `faille-economie` | les jetons, les packs, la boutique, le mandat, les médailles, les déblocages, le prestige, ton club, les exigences, la collection et les lotos |
 | `recit` | `faille-recit` | les histoires, les voix, les scènes, les fils et leurs retours, les verdicts, les défis, les galons, le panthéon, les causes, le commentateur |
 | `ecrans` | `faille-ux` | les sections et sous-onglets, la Boîte, Ce soir, le duel, le bilan, la carte, le pack, le menu, les gestes, le clavier |
