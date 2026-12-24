@@ -4,7 +4,7 @@
 
 Le jalon 9 : Faille suit le Cap 82-0 d'aujourd'hui (`docs/refonte-saison.md`). La saison remplace l'ancien Rogue : une année (printemps, MSI, été, Mondial), dix signés, le banc, le match à cartes. Sur la Faille est le mode coach en temps réel. Le 18-0 et l'exhibition restent. Les décisions plus bas qui parlent de mandat, de marché à date limite, d'adjoints, de plan de match ou de commanditaire disent l'ancien Rogue.
 
-**À trancher par JP** : la politique de Riot (`docs/donnees.md`, à la fin).
+**La politique de Riot, tranchée** (JP, 24 déc. 2026) : on garde le jeu tel quel, et on le retire si Riot le demande (`docs/donnees.md`, à la fin).
 
 ## Décisions prises
 

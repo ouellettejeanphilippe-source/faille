@@ -131,7 +131,7 @@ D'ici là, elle dit le code d'aujourd'hui et se respecte.
 **Les données**
 - Pas de scraping de pages web : l'API Cargo de Leaguepedia (CC BY-SA 3.0, attribution au pied de la page et dans chaque shard), plus tard Oracle's Elixir si ses conditions le permettent. Les conditions de chaque source sont dans `docs/donnees.md`.
 - Ne commite pas `data/splits/*.json` à la main : c'est le job du script et de l'Action.
-- La politique de Riot, lue le 24 déc. 2026 (`docs/donnees.md`) : elle interdit d'utiliser sa propriété intellectuelle dans un jeu, même gratuit. JP doit trancher ; d'ici là : jeu gratuit, rien qui laisse croire qu'il est officiel, la mention légale de Riot au pied de la page, pas « League of Legends » ni « LoL » dans le nom du jeu.
+- La politique de Riot, lue le 24 déc. 2026 (`docs/donnees.md`) : elle interdit d'utiliser sa propriété intellectuelle dans un jeu, même gratuit. JP a tranché : on garde, et on retire si Riot le demande. Toujours : jeu gratuit, rien qui laisse croire qu'il est officiel, la mention légale de Riot au pied de la page, pas « League of Legends » ni « LoL » dans le nom du jeu.
 
 **Les cotes**
 - Aucune cote dans le DOM, jamais ; ce qui s'affiche est le niveau, les badges ou une vraie stat.

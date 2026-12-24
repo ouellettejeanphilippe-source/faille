@@ -409,7 +409,7 @@ Le devis : `docs/refonte-saison.md`. Il remplace ce qui restait ouvert au jalon 
 - [x] Les 18-0 d'avant se rejouent pareil ; l'ancien Rogue est soldé — `check_sauvegardes`
 - [x] Sur la Faille (`js/coach-sim.js`, `js/coach-jeu.js`) — `check_coach`
 - [x] Le parcours à 390 × 844, les quatre modes — `smoke`
-- [ ] La politique de Riot : JP tranche (`docs/donnees.md`)
+- [x] La politique de Riot : tranchée par JP, on garde, et on retire si Riot le demande (`docs/donnees.md`)
 - [ ] L'essai de JP : le plaisir d'un arrêt, le rythme d'un quart, le poids des ordres
 - [ ] Refaire l'index de parité (`/parite`)
 
