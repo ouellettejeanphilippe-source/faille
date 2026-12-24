@@ -80,7 +80,7 @@ const ACTIONS = {
   },
   signer(P, a, ctx) {
     const v = exiger(P.etape === 'bati' && vestiaireDe(P, ctx), 'aucun vestiaire ouvert');
-    const j = signables(P.eff, v.equipe, v.profils.joueurs).find(x => x.n === a.n && x.r === a.r);
+    const j = signables(P.eff, v.equipe, v.profils.joueurs).find(x => x.n === String(a.n) && x.r === a.r);
     exiger(j, `${a.n} ne se signe pas`);
     const c = contratDe(ctx, { id: v.id, e: v.equipe.nom, n: j.n, r: j.r });
     P.eff.cinq[j.r] = c;

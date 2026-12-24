@@ -13,6 +13,8 @@
  */
 import { CASES_DU_BANC } from '../js/pieces.js';
 import { EFFECTIF, appliquerSaison, masseDe, nouvelleSaison, rejouerSaison, sauvegardeSaison, sceneDe } from '../js/saison.js';
+import { cleDe } from '../js/gestion.js';
+import { contratDe, refDe } from '../js/partie.js';
 import { classement } from '../js/sim.js';
 import { lireMonde } from './lib/monde.mjs';
 import { jouerUneAnnee } from './lib/robot.mjs';
@@ -54,6 +56,18 @@ for (const genre of Object.keys(bilan)) for (let g = 1; g <= N; g++) {
   B.v += R.run.passes[0] ? R.run.passes[0].fiche[0] : 0;
 }
 for (const [quoi, nom] of [['plafond', 'le plafond tient après chaque geste'], ['effectif', 'dix signés, deux par rôle, dès le printemps'], ['comptes', 'ni jeton ni cœur sous zéro'], ['banc', 'cinq pièces au plus, jamais deux fois la même'], ['fin', 'chaque année finit']]) exiger(nom, !ennuis.has(quoi), ennuis.get(quoi) || `${gestes} gestes`);
+
+/* CHAQUE JOUEUR se retrouve par la clé de sa carte, même celui dont le nom est un nombre (369). */
+{
+  const perdus = [];
+  let n = 0;
+  for (const [id, { split }] of ctx.splits) for (const e of split.equipes) for (const j of e.joueurs) {
+    const cle = cleDe({ id, e: e.nom, n: j.n, r: j.r });
+    n++;
+    try { contratDe(ctx, refDe(cle)); } catch { perdus.push(cle); }
+  }
+  exiger('chaque joueur se retrouve par sa clé', !perdus.length, perdus.slice(0, 4).join(', ') || `${n} joueurs`);
+}
 
 /* UN GESTE REFUSÉ ne change rien. */
 {
