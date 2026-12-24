@@ -5,6 +5,10 @@
  * quand ils sont en nombre. Un ORDRE leur dit où porter leur jeu ; ils le suivent à moitié : chacun l'entend à son
  * oreille, finit sa vague ou son combat d'abord, et rentre quand même s'il va mourir. Chaque refus se dit.
  *
+ * Une CONSIGNE tient jusqu'à la suivante : celle de l'équipe (PLANS), celle d'un joueur (CONSIGNES), qui passe avant. Elle
+ * ne change que leurs décisions, jamais leurs forces. Un MOMENT (`moment`) est un vrai choix : l'écran arrête la partie,
+ * et la réponse (`repondre`) ne coûte pas de voix.
+ *
  * Pur : ni DOM, ni horloge. Un pas fixe (PAS), tout le hasard d'un dé à graine ; la même graine et les mêmes ordres aux
  * mêmes pas redonnent la même partie (check_coach). L'adversaire a un coach de la même sorte (`coacher`), avec la même
  * voix et la même vue que toi : personne ne lit dans le brouillard.
@@ -64,7 +68,7 @@ export function creerFaille(equipes, { graine, picks, classes }) {
     return {
       camp, r, n: j.n, champion, cls, ...en(BASES[camp]), niveau: 1, xp: 0, or: 500, equip: 0, k: 0, m: 0, a: 0, sbires: 0,
       adresse: 1 + 0.06 * habile, oreille: borner(0.62 + 0.12 * (s.implication || 0), 0.3, 0.95), sagesse: borner(0.05 * (s.survie || 0), -0.08, 0.1),
-      pv: 0, mort: null, rappel: null, ulti: 0, eclair: 0, fige: 0, dette: [], but: null, ordre: null, attente: [], dit: null, gank: 60 + 40 * habile, vuA: null,
+      pv: 0, mort: null, rappel: null, ulti: 0, eclair: 0, fige: 0, dette: [], but: null, ordre: null, attente: [], dit: null, gank: 60 + 40 * habile, vuA: null, consigne: null,
     };
   }));
   const M = {
@@ -73,7 +77,7 @@ export function creerFaille(equipes, { graine, picks, classes }) {
     nexus: [0, 1].map(camp => ({ camp, ...en(BASES[camp]), pv: NEXUS_PV, max: NEXUS_PV })),
     camps: [0, 1].flatMap(camp => CAMPS[camp].map(([quoi, p]) => ({ camp, quoi, ...en(p), retour: 90 }))),
     objectifs: Object.fromEntries(Object.entries(OBJECTIFS).map(([k, o]) => [k, { quoi: k, ...en(FOSSES[k]), pv: 0, max: 0, retour: o.des }])),
-    cotes: [0, 1].map(() => ({ dragons: 0, nashor: 0, tours: 0, kills: 0, voix: VOIX.max, ouvertes: {}, pense: 0 })),
+    cotes: [0, 1].map(() => ({ dragons: 0, nashor: 0, tours: 0, kills: 0, voix: VOIX.max, ouvertes: {}, pense: 0, plan: 'equilibre', parle: -60, moment: -60, vus: {} })),
   };
   for (const c of champs) c.pv = pvMax(M, c);
   return M;
@@ -123,6 +127,7 @@ function blesser(M, c, coup, par) {
     for (const x of aide) if (x !== tueur) { x.a++; gagner(M, x, 150 / Math.max(1, aide.length - 1) + 40, 50 + 25 * c.niveau); }
   }
   noter(M, 'elim', camp, c, `${tueur ? nomCourt(tueur.n) : 'Une tour'} élimine ${nomCourt(c.n)}${aide.length > 2 ? `, à ${aide.length}` : ''}`);
+  if (!tueur) M.fil[M.fil.length - 1].seule = true;
 }
 
 /* ---- LES VAGUES : un groupe de sbires par ligne et par camp, qui avance, se bat et cogne les tours ---- */
@@ -200,7 +205,7 @@ function lesObjectifs(M) {
 /* ---- LES ORDRES ---- */
 /** Ce qu'un ordre peut dire, et ce que l'équipe répond. */
 export const ORDRES = {
-  engager: ['⚔️', 'Engagez'], reculer: ['🛡️', 'Reculez'], pousser: ['🏰', 'Poussez'], defendre: ['🧱', 'Défendez'], objectif: ['🐉', 'L\'objectif'], cibler: ['🎯', 'Sur lui'], aller: ['📍', 'Par là'], libre: ['🕊️', 'Jouez libre'],
+  engager: ['⚔️', 'Engagez'], reculer: ['🛡️', 'Reculez'], pousser: ['🏰', 'Poussez'], defendre: ['🧱', 'Défendez'], objectif: ['🐉', 'L\'objectif'], cibler: ['🎯', 'Sur lui'], aller: ['📍', 'Par là'], rentrer: ['🏠', 'Rentrez'], libre: ['🕊️', 'Jouez libre'],
 };
 /**
  * Donne un ordre à un camp : { quoi, x?, y?, ligne?, objectif?, cible? (un numéro de champion) } à `qui` (des rôles ; null :
@@ -210,20 +215,24 @@ export function ordonner(M, camp, ordre, qui = null) {
   const cout = qui && qui.length < 3 ? VOIX.seul * qui.length : VOIX.equipe, k = M.cotes[camp];
   if (M.gagnant !== null || !ORDRES[ordre.quoi] || k.voix < cout) return false;
   k.voix -= cout;
-  // Un objectif qui n'est pas encore là : l'ordre tient jusqu'à lui.
-  const o = ordre.objectif && M.objectifs[ordre.objectif], finit = DUREE_ORDRE + (o && o.pv <= 0 && o.retour <= M.t + RASSEMBLER ? o.retour : M.t);
+  k.parle = M.t;
+  transmettre(M, camp, ordre, qui);
+  return true;
+}
+function transmettre(M, camp, ordre, qui) {
+  // Un objectif qui n'est pas encore là : l'ordre tient jusqu'à lui. `plus` : ce qui se décide avant lui, et tient aussi longtemps.
+  const o = ordre.objectif && M.objectifs[ordre.objectif], finit = DUREE_ORDRE + (o && o.pv <= 0 && o.retour <= M.t + RASSEMBLER ? o.retour : M.t) + (ordre.plus || 0);
   for (const c of M.champs) {
     if (c.camp !== camp || !enVie(c) || (qui && !qui.includes(c.r))) continue;
     c.attente = [{ ...ordre, des: M.t + 1 + 3 * M.de() * (1.3 - c.oreille), finit }];
   }
-  return true;
 }
 /* L'ordre arrive à l'oreille du joueur : il le prend, ou dit pourquoi il attend. */
 function entendre(M, c) {
   const o = c.attente[0];
   if (!o || M.t < o.des) return;
   if (o.quoi === 'libre') { c.ordre = null; c.attente = []; return; }
-  if (o.quoi !== 'reculer' && o.quoi !== 'engager') {
+  if (!['reculer', 'engager', 'rentrer'].includes(o.quoi)) {
     const attendre = (mot, s) => { if (!o.dit) dire(M, c, mot); o.dit = true; o.des = M.t + s; };
     if (c.pv < 0.35 * pvMax(M, c) || c.rappel !== null) { attendre('Je rentre d\'abord', 3); return; }
     if (c.but && c.but.cible && dist(c.but.cible, c) < 10) { attendre('Je suis pris !', 2); return; }
@@ -236,6 +245,23 @@ function entendre(M, c) {
   dire(M, c, ['Compris', 'J\'arrive', 'Reçu', 'On y va'][Math.floor(M.de() * 4)]);
 }
 
+/* ---- LES CONSIGNES : elles tiennent jusqu'à la suivante, et chacune a son prix ---- */
+/** Celles de l'équipe : { id : [icône, nom, ce qu'on y gagne et ce qu'on y perd] }. */
+export const PLANS = {
+  equilibre: ['⚖️', 'Équilibré', 'Chacun sa ligne, et les combats sûrs.'],
+  combat: ['⚔️', 'Combat', 'On se bat plus souvent, même à égalité.'],
+  prudent: ['🛡️', 'Prudent', 'On recule tôt : moins de morts, moins d\'éliminations.'],
+  dragons: ['🐉', 'Dragons', 'On attend chaque dragon et chaque Nashor ; les lignes se vident.'],
+  poussee: ['🏰', 'Poussée', 'On suit les vagues jusqu\'aux tours, loin de chez nous.'],
+};
+const DE_LIGNE = { son_jeu: ['⚖️', 'Son jeu', 'Il suit l\'équipe.'], agressif: ['⚔️', 'Agressif', 'Il cherche le duel.'], prudent: ['🛡️', 'Prudent', 'Il reste près de sa tour.'], aide: ['🤝', 'Aide', 'Il quitte sa ligne pour un combat voisin.'] };
+const DE_JUNGLE = { son_jeu: ['⚖️', 'Son jeu', 'Il choisit ses ganks.'], haut: ['⬆️', 'Haut', 'Il ne gank que le haut.'], milieu: ['↗️', 'Milieu', 'Il ne gank que le milieu.'], bas: ['➡️', 'Bas', 'Il ne gank que le bas.'] };
+/** Celles d'un joueur, selon son rôle. */
+export const CONSIGNES = Object.fromEntries(ROLES.map(r => [r, r === 'jungle' ? DE_JUNGLE : DE_LIGNE]));
+/* Le ton d'un joueur : sa consigne, sinon celle de l'équipe. Ce qu'il lui faut d'avantage pour se battre, ce qu'il endure avant de partir, la vie où il rentre. */
+const TONS = { combat: [0.75, 1.25, -0.05], agressif: [0.75, 1.25, -0.05], prudent: [1.2, 0.93, 0.04] };
+const tonDe = (M, c) => TONS[c.consigne] || TONS[M.cotes[c.camp].plan] || [1, 1, 0];
+
 /* ---- CE QU'UN CHAMPION DÉCIDE (deux fois par seconde) ---- */
 /* Sa ligne quand il est libre : la sienne ; plus tard, le soutien et le jungler vont où ça presse. */
 const ligneDe = c => (c.r === 'haut' ? 'haut' : c.r === 'milieu' || c.r === 'jungle' ? 'milieu' : 'bas');
@@ -246,8 +272,13 @@ function placeEnLigne(M, c, ligne, avant = false) {
   if (!V) return surLigne(c.camp, ligne, uT);
   const recul = (avant ? 1 : CLASSES[c.cls][2] * 0.55) / LONGUEURS[ligne];
   // Libre, on ne suit pas sa vague jusque sous la tour d'en face avant d'être costaud.
-  const mur = prochaineTour(M, 1 - c.camp, ligne), limite = avant || M.t > 840 ? 1 : partDe(c.camp, ligne, mur) - 0.06;
-  return surLigne(c.camp, ligne, Math.max(uT - 0.03, Math.min(limite, V.u - recul)));
+  const mur = prochaineTour(M, 1 - c.camp, ligne), limite = avant || M.t > 840 || (M.t > 300 && M.cotes[c.camp].plan === 'poussee' && c.consigne !== 'prudent') ? 1 : partDe(c.camp, ligne, mur) - 0.06;
+  return surLigne(c.camp, ligne, Math.max(uT - 0.03, Math.min(c.consigne === 'prudent' && !avant ? uT + 0.1 : limite, V.u - recul)));
+}
+/* À la fosse : on s'y tient, et on frappe l'objectif quand on y est assez. */
+function versObjectif(M, c, quoi) {
+  const x = M.objectifs[quoi], la = M.champs.filter(y => y.camp === c.camp && enVie(y) && dist(y, x) < 14).length;
+  return { x: x.x + (c.camp ? 1 : -1) * (c.r === 'soutien' ? 5 : 2.5), y: x.y + (c.camp ? -1 : 1) * 2.5, quoi: x.pv > 0 && la >= (quoi === 'nashor' ? 3 : 2) ? quoi : null };
 }
 function penser(M, c) {
   const vie = c.pv / pvMax(M, c), o = c.ordre;
@@ -259,12 +290,12 @@ function penser(M, c) {
   const tour = (camp, p) => M.tours.some(b => b.camp === camp && b.pv > 0 && dist(b, p) < 9.5);
   const vague = p => M.vagues.some(v => v.camp === c.camp && v.n > 2 && dist(v, p) < 8);
   const eux = pres.reduce((s, x) => s + poids(M, x), 0);
-  const base = en(BASES[c.camp]);
+  const base = en(BASES[c.camp]), ton = ordre && ordre.hardi ? TONS.combat : tonDe(M, c);
   // À la fontaine, on se soigne et on s'équipe avant de repartir.
   if (dist(c, base) < 5 && vie < 0.92) { c.but = { ...base }; return; }
   // Il va mourir : il rentre, ordre ou pas.
-  const seuil = (quoi === 'engager' ? 0.14 : quoi === 'reculer' ? 0.6 : 0.4) - c.sagesse, menace = pres.length > 0;
-  const perdu = menace && eux * (tour(1 - c.camp, c) && !vague(c) ? 1.5 : 1) > nous * (tour(c.camp, c) ? 1.7 : 1) * (quoi === 'engager' ? 2 : 1.3);
+  const seuil = (quoi === 'engager' ? 0.14 : quoi === 'reculer' ? 0.6 : 0.4) - c.sagesse + ton[2], menace = pres.length > 0;
+  const perdu = menace && eux * (tour(1 - c.camp, c) && !vague(c) ? 1.5 : 1) > nous * (tour(c.camp, c) ? 1.7 : 1) * (quoi === 'engager' ? 2 : 1.3 * ton[1]);
   if (vie < seuil || (perdu && quoi !== 'engager') || (quoi === 'reculer' && menace)) {
     if (ordre && !['reculer', 'engager'].includes(quoi) && !c.dit?.fuit && menace) { dire(M, c, vie < seuil ? 'Je suis mort si je reste !' : 'Ils sont trop !'); c.dit.fuit = true; }
     const abri = M.tours.filter(b => b.camp === c.camp && b.pv > 0).sort((a, b) => dist(a, c) - dist(b, c))[0];
@@ -273,13 +304,17 @@ function penser(M, c) {
     if (!menace && vie < seuil + 0.12) { c.but = { x: c.x, y: c.y, rappel: true }; }
     return;
   }
+  if (quoi === 'rentrer') {
+    if (dist(c, base) < 5) c.ordre = null;
+    else { c.but = menace ? { ...base, fuite: true } : { x: c.x, y: c.y, rappel: true }; return; }
+  }
   // Seul sous la tour d'en face, sans sbires devant : il en sort.
   if (tour(1 - c.camp, c) && !vague(c) && quoi !== 'engager') { c.but = { ...base, fuite: true }; return; }
   // Il a de quoi s'équiper et personne autour : il rentre.
   if (!menace && !ordre && c.or > 1300 + 40 * c.niveau && dist(c, base) > 12) { c.but = { x: c.x, y: c.y, rappel: true }; return; }
   // Un combat à prendre : celui qu'on lui montre, sinon le plus fragile à portée, quand ils sont en nombre.
   const vise = quoi === 'cibler' ? vus.find(x => M.champs.indexOf(x) === ordre.cible) : null;
-  const osant = quoi === 'engager' ? 0.55 : quoi === 'cibler' ? 0.85 : c.r === 'jungle' && c.but && c.but.gank ? 0.95 : 1.6;
+  const osant = quoi === 'engager' ? 0.55 : quoi === 'cibler' ? 0.85 : c.r === 'jungle' && c.but && c.but.gank ? 0.95 : 1.6 * ton[0];
   const cibles = pres.filter(x => dist(x, c) < CLASSES[c.cls][2] + (quoi === 'engager' ? 10 : 6) && (vie > 0.5 || quoi === 'engager') && (!tour(x.camp, x) || (vague(x) && nous > eux * 1.6 && (x.pv < 0.35 * pvMax(M, x) || M.t > 1200)) || quoi === 'engager'));
   if (vise && (!tour(vise.camp, vise) || vise.pv < 0.35 * pvMax(M, vise) || nous > eux * 1.8) && (dist(vise, c) > 13 || nous > eux * osant)) { c.but = { x: vise.x, y: vise.y, cible: vise }; return; }
   if (cibles.length && nous > eux * osant) { const x = cibles.sort((a, b) => a.pv - b.pv)[0]; c.but = { x: x.x, y: x.y, cible: x }; return; }
@@ -293,19 +328,25 @@ function penser(M, c) {
   if (quoi === 'objectif') {
     const x = M.objectifs[ordre.objectif];
     if (x.pv <= 0 && x.retour > M.t + RASSEMBLER) c.ordre = null;
-    else {
-      const la = M.champs.filter(y => y.camp === c.camp && enVie(y) && dist(y, x) < 14).length;
-      c.but = { x: x.x + (c.camp ? 1 : -1) * (c.r === 'soutien' ? 5 : 2.5), y: x.y + (c.camp ? -1 : 1) * 2.5, quoi: x.pv > 0 && la >= (ordre.objectif === 'nashor' ? 3 : 2) ? ordre.objectif : null };
-      return;
-    }
+    else { c.but = versObjectif(M, c, ordre.objectif); return; }
   }
   if (quoi === 'pousser') { c.but = { ...placeEnLigne(M, c, ordre.ligne, true), ligne: ordre.ligne }; return; }
   if (quoi === 'defendre') { const b = prochaineTour(M, c.camp, ordre.ligne); c.but = { x: b.x + (base.x - b.x) * 0.05, y: b.y + (base.y - b.y) * 0.05, ligne: ordre.ligne }; return; }
-  // LIBRE. Le jungler : un gank quand une ligne s'offre, sinon ses camps. Les autres : leur ligne, puis celle qui presse.
+  // LIBRE. L'équipe joue les objectifs : on y est avant qu'ils arrivent, le haut gardant sa ligne pour un dragon.
+  if (M.cotes[c.camp].plan === 'dragons') {
+    const x = Object.values(M.objectifs).find(y => (y.pv > 0 || y.retour < M.t + 25) && !(y.quoi === 'dragon' && c.r === 'haut') && !(y.quoi === 'nashor' && y.pv > 0 && nous < eux * 1.1));
+    if (x) { c.but = versObjectif(M, c, x.quoi); return; }
+  }
+  if (c.consigne === 'aide' && vie > 0.6 && M.t > 150) {
+    const ami = M.champs.filter(y => y.camp === c.camp && y !== c && enVie(y) && dist(y, c) < 45 && y.but && y.but.cible).sort((a, b) => dist(a, c) - dist(b, c))[0];
+    if (ami) { c.but = { x: ami.x, y: ami.y }; return; }
+  }
+  // Le jungler : un gank quand une ligne s'offre, sinon ses camps. Les autres : leur ligne, puis celle qui presse.
   if (c.r === 'jungle' && M.t < 1500) {
     if (c.but && c.but.gank && M.t < c.but.gank) { const x = c.but.sur; if (enVie(x) && voit(M, c.camp, x) && dist(x, base) < 105) { c.but = { ...c.but, x: x.x, y: x.y }; return; } }
-    if (M.t > c.gank + 150 && c.niveau >= 3 && vie > 0.7) {
-      const proie = vus.filter(x => x.r !== 'jungle' && !tour(x.camp, x) && dist(x, c) < 48 && M.champs.some(y => y.camp === c.camp && y !== c && enVie(y) && dist(y, x) < 12)).sort((a, b) => a.pv / pvMax(M, a) - b.pv / pvMax(M, b))[0];
+    const seule = DE_JUNGLE[c.consigne] && c.consigne !== 'son_jeu' ? c.consigne : null;
+    if (M.t > c.gank + (seule ? 110 : 150) && c.niveau >= 3 && vie > 0.7) {
+      const proie = vus.filter(x => x.r !== 'jungle' && (!seule || ligneDe(x) === seule) && !tour(x.camp, x) && dist(x, c) < 48 && M.champs.some(y => y.camp === c.camp && y !== c && enVie(y) && dist(y, x) < 12)).sort((a, b) => a.pv / pvMax(M, a) - b.pv / pvMax(M, b))[0];
       if (proie) { c.gank = M.t; c.but = { x: proie.x, y: proie.y, gank: M.t + 22, sur: proie }; return; }
     }
     const camp = M.camps.filter(x => x.camp === c.camp && M.t >= x.retour).sort((a, b) => dist(a, c) - dist(b, c))[0];
@@ -421,50 +462,106 @@ export function avancer(M) {
 /** Ses niveaux : le nom, et combien de secondes de partie entre deux idées. */
 export const NIVEAUX = { tranquille: ['Tranquille', 45], serieux: ['Sérieux', 20], mondial: ['Mondial', 9] };
 const LIEU = { haut: 'le haut', milieu: 'le milieu', bas: 'le bas' };
-/**
- * Ce qu'un coach de ce camp ferait maintenant, du plus pressant au moins pressant, avec ce que ses joueurs voient :
- * [{ cle, ico, fait, mot, ordre, qui, aToi }]. Le coach d'en face suit la première qui n'est pas `aToi` ; l'écran te les propose, et tu choisis.
- */
-export function idees(M, camp) {
-  const k = M.cotes[camp], out = [];
-  const nous = M.champs.filter(c => c.camp === camp && enVie(c)), eux = M.champs.filter(c => c.camp !== camp && enVie(c));
-  const forts = nous.reduce((s, c) => s + poids(M, c), 0), faibles = eux.reduce((s, c) => s + poids(M, c), 0), plus = nous.length - eux.length;
-  const { dragon, nashor } = M.objectifs, la = (p, r) => nous.filter(c => dist(c, p) < r).length, tombes = 5 - eux.length;
-  const idee = (cle, ico, fait, mot, ordre, qui = null) => out.push({ cle, ico, fait, mot, ordre, qui });
-  // Un combat à portée de main, gagné ou perdu d'avance : à toi de le dire (le coach d'en face laisse ses joueurs en juger).
-  const face = nous.map(c => {
-    const amis = nous.filter(x => dist(x, c) < 13), vus = eux.filter(x => voit(M, camp, x) && dist(x, c) < 12);
-    const n = amis.reduce((s, x) => s + poids(M, x), 0), e = vus.reduce((s, x) => s + poids(M, x), 0);
-    return { amis, vus, poids: vus.length ? Math.log(n / e) : 0 };
-  }).sort((a, b) => Math.abs(b.poids) - Math.abs(a.poids))[0];
-  if (face && face.vus.length && face.amis.length + face.vus.length > 2 && Math.abs(face.poids) > 0.35) {
-    const gagne = face.poids > 0, quoi = gagne ? 'engager' : 'reculer';
-    idee(quoi, gagne ? '⚔️' : '🛡️', `${face.amis.length} contre ${face.vus.length}, ${gagne ? 'à votre avantage' : 'mal parti'}`, gagne ? 'Engager' : 'Reculer', { quoi }, face.amis.map(x => x.r));
-    out[0].aToi = true;
-  }
-  // Une menace chez nous : on défend.
-  const danger = M.tours.filter(b => b.camp === camp && b.pv > 0 && b.k >= 1).map(b => [b, eux.filter(c => voit(M, camp, c) && dist(c, b) < 14).length]).sort((a, b) => b[1] - a[1])[0];
-  if (danger && danger[1] >= 2 && plus > -3) { const ligne = danger[0].ligne || 'milieu'; idee(`defendre-${ligne}`, '🧱', `Ils sont ${danger[1]} à ta tour`, `Défendre ${LIEU[ligne]}`, { quoi: 'defendre', ligne }); }
-  if (nashor.pv > 0 && (plus >= 2 || forts > faibles * 1.35)) idee('nashor', '🟣', tombes ? `${tombes} des leurs sont tombés` : 'On est plus forts', 'Prendre le Nashor', { quoi: 'objectif', objectif: 'nashor' });
-  // Ils sont tombés : on pousse la ligne la plus avancée.
-  if (plus >= 2 || (k.nashor > M.t && plus >= 0) || (M.t > 1500 && forts > faibles * 1.15)) {
-    const v = M.vagues.filter(x => x.camp === camp).sort((a, b) => b.u - a.u)[0];
-    if (v) idee(`pousser-${v.ligne}`, '🏰', tombes ? `${tombes} des leurs sont tombés` : 'On est plus forts', `Pousser ${LIEU[v.ligne]}`, { quoi: 'pousser', ligne: v.ligne });
-  }
-  if ((dragon.pv > 0 || dragon.retour < M.t + 15) && forts > faibles * 0.85 && la(dragon, 14) < 3) idee('dragon', '🐉', dragon.pv > 0 ? 'Le dragon est là' : 'Le dragon arrive', 'Prendre le dragon', { quoi: 'objectif', objectif: 'dragon' }, M.t < 900 ? ['jungle', 'milieu', 'bas', 'soutien'] : null);
-  // Un des leurs est trop loin de sa tour : le jungler et le voisin s'en occupent.
-  const proie = eux.filter(c => voit(M, camp, c) && M.t > 150 && !eux.some(y => y !== c && voit(M, camp, y) && dist(y, c) < 13) && !M.tours.some(b => b.camp === c.camp && b.pv > 0 && dist(b, c) < 16)).sort((a, b) => a.pv - b.pv)[0];
-  if (proie) {
-    const voisin = nous.filter(c => c.r !== 'jungle').sort((a, b) => dist(a, proie) - dist(b, proie))[0];
-    idee(`cibler-${proie.r}`, '🎯', `${nomCourt(proie.n)} est loin de sa tour`, 'L\'attraper à deux', { quoi: 'cibler', cible: M.champs.indexOf(proie) }, ['jungle', ...(voisin ? [voisin.r] : [])]);
-  }
-  return out;
+const enPlus = (M, camp) => M.champs.reduce((s, c) => s + (enVie(c) ? (c.camp === camp ? 1 : -1) : 0), 0);
+/* La ligne où la vague de ce camp est le plus loin : la plus près de rendre une tour. */
+const avancee = (M, camp) => (M.vagues.filter(x => x.camp === camp).sort((a, b) => b.u - a.u)[0] || { ligne: 'milieu' }).ligne;
+/* Deux des leurs, vus, devant une tour qui compte : [la tour, combien ils sont], ou null. */
+function assiegee(M, camp) {
+  const x = M.tours.filter(b => b.camp === camp && b.pv > 0 && b.k >= 1).map(b => [b, M.champs.filter(c => c.camp !== camp && enVie(c) && voit(M, camp, c) && dist(c, b) < 14).length]).sort((a, b) => b[1] - a[1])[0];
+  return x && x[1] >= 2 ? x : null;
 }
-/** Un coach pour ce camp : il suit sa première idée, et paie sa voix. */
+/* Un des leurs, seul et loin de sa tour, et le voisin qui peut l'attraper avec le jungler. */
+function isole(M, camp) {
+  const eux = M.champs.filter(c => c.camp !== camp && enVie(c) && voit(M, camp, c));
+  const proie = M.t > 150 && eux.filter(c => !eux.some(y => y !== c && dist(y, c) < 13) && !M.tours.some(b => b.camp === c.camp && b.pv > 0 && dist(b, c) < 16)).sort((a, b) => a.pv - b.pv)[0];
+  if (!proie) return null;
+  const voisin = M.champs.filter(c => c.camp === camp && enVie(c) && c.r !== 'jungle').sort((a, b) => dist(a, proie) - dist(b, proie))[0];
+  return { proie, voisin, ordre: { quoi: 'cibler', cible: M.champs.indexOf(proie) }, qui: ['jungle', ...(voisin ? [voisin.r] : [])] };
+}
+/* Ce que le coach d'en face ferait maintenant, avec ce que ses joueurs voient : le plus pressant, [ordre, à qui], ou null. */
+function idee(M, camp) {
+  const pese = k => M.champs.reduce((s, c) => s + (enVie(c) && c.camp === k ? poids(M, c) : 0), 0);
+  const { dragon, nashor } = M.objectifs, forts = pese(camp), faibles = pese(1 - camp), plus = enPlus(M, camp), danger = assiegee(M, camp);
+  if (danger && plus > -3) return [{ quoi: 'defendre', ligne: danger[0].ligne || 'milieu' }, null];
+  if (nashor.pv > 0 && (plus >= 2 || forts > faibles * 1.35)) return [{ quoi: 'objectif', objectif: 'nashor' }, null];
+  if ((plus >= 2 || (M.cotes[camp].nashor > M.t && plus >= 0) || (M.t > 1500 && forts > faibles * 1.15)) && M.vagues.some(v => v.camp === camp)) return [{ quoi: 'pousser', ligne: avancee(M, camp) }, null];
+  if ((dragon.pv > 0 || dragon.retour < M.t + 15) && forts > faibles * 0.85 && M.champs.filter(c => c.camp === camp && enVie(c) && dist(c, dragon) < 14).length < 3) return [{ quoi: 'objectif', objectif: 'dragon' }, M.t < 900 ? ['jungle', 'milieu', 'bas', 'soutien'] : null];
+  const x = isole(M, camp);
+  return x && M.cotes[camp].voix >= 3 ? [x.ordre, x.qui] : null;
+}
+const CAPITAINE = 30, SILENCE = 45;   // secondes entre deux idées du capitaine ; ce qu'il attend après ta dernière parole
+/** Un coach pour ce camp : il suit son idée, et paie sa voix. */
 export function coacher(M, camp, niveau) {
   const k = M.cotes[camp];
   if (M.t < k.pense || M.gagnant !== null) return;
   k.pense = M.t + NIVEAUX[niveau][1];
-  const i = idees(M, camp).find(x => !x.aToi);
-  if (i && (i.ordre.quoi !== 'cibler' || k.voix >= 3)) ordonner(M, camp, i.ordre, i.qui);
+  const i = idee(M, camp);
+  if (i) ordonner(M, camp, ...i);
 }
+/** Ton capitaine : entre tes décisions, tes cinq mènent la routine d'eux-mêmes, lentement et sans ta voix ; il se tait quand tu viens de parler. */
+export function mener(M, camp) {
+  const k = M.cotes[camp];
+  if (M.t < k.pense || M.t - k.parle < SILENCE || M.gagnant !== null) return;
+  k.pense = M.t + CAPITAINE;
+  const i = idee(M, camp);
+  if (i) transmettre(M, camp, ...i);
+}
+
+/* ---- LES MOMENTS : la partie s'arrête, et tu tranches entre deux ou trois coups qui se paient chacun ---- */
+const ENTRE = 80;       // secondes de partie entre deux moments ; un objectif ou un siège n'attend pas autant
+const AVANT = 45;       // un objectif se décide tant de secondes avant qu'il arrive
+/**
+ * Le choix que la partie offre maintenant à ce camp, ou null : { cle, ico, titre, fait, choix: [{ ico, mot, effet, ordres:
+ * [[ordre, rôles ou null]] }] }. Un même moment ne revient pas ; il ne dit que ce que ce camp sait.
+ */
+export function moment(M, camp) {
+  const k = M.cotes[camp], depuis = M.t - k.moment, plus = enPlus(M, camp);
+  const nous = M.champs.filter(c => c.camp === camp && enVie(c)), eux = M.champs.filter(c => c.camp !== camp && enVie(c));
+  if (M.gagnant !== null || depuis < 25 || !nous.length) return null;
+  const contre = `Vous êtes ${nous.length} contre ${eux.length}`;
+  const choix = (ico, mot, effet, ...ordres) => ({ ico, mot, effet, ordres });
+  const pousser = (ligne, mot, effet, plus = 0) => choix('🏰', `${mot} ${LIEU[ligne]}`, effet, [{ quoi: 'pousser', ligne, plus }, null]);
+  const offrir = (cle, ico, titre, fait, ...c) => { k.moment = M.t; k.vus[cle] = M.t; return { cle, ico, titre, fait, choix: c.filter(Boolean) }; };
+  const { dragon, nashor } = M.objectifs, bientot = o => o.pv <= 0 && o.retour - M.t <= AVANT && !k.vus[`${o.quoi}-${o.retour}`];
+  if (bientot(nashor)) return offrir(`nashor-${nashor.retour}`, '🟣', 'Le Nashor arrive', contre,
+    choix('🟣', 'Tous au Nashor', 'Trois minutes de force s\'il est à vous. Perdre le combat coûte cher.', [{ quoi: 'objectif', objectif: 'nashor' }, null]),
+    pousser('bas', 'L\'échanger : pousser', 'À l\'autre bout de la carte. Ils auront le champ libre au Nashor.', AVANT),
+    choix('🧱', 'Les attendre au milieu', 'Sous votre tour, vous vous battez mieux. Ils choisissent quand.', [{ quoi: 'defendre', ligne: 'milieu', plus: AVANT }, null]));
+  if (bientot(dragon)) return offrir(`dragon-${dragon.retour}`, '🐉', 'Le dragon arrive', `${contre}. Dragons : ${k.dragons} à ${M.cotes[1 - camp].dragons}`,
+    choix('🐉', 'Tous au dragon', 'Vous y serez les premiers. Vos lignes se vident.', [{ quoi: 'objectif', objectif: 'dragon' }, null]),
+choix('⚔️', 'Y aller pour se battre', 'Le premier qui se montre à la fosse, vous lui sautez dessus.', [{ quoi: 'objectif', objectif: 'dragon', hardi: true }, null]),
+    choix('🌾', 'Chacun sa ligne', 'L\'or des sbires, sans risque. Le dragon leur est offert.', [{ quoi: 'libre' }, null]));
+  const danger = assiegee(M, camp);
+  if (danger && !(M.t - k.vus.siege < 240)) {
+    const ligne = danger[0].ligne || 'milieu', autre = ligne === 'haut' ? 'bas' : 'haut';
+    return offrir('siege', '🧱', `Ils sont ${danger[1]} devant ${danger[0].ligne ? `ta tour, ${LIEU[ligne].replace('le ', 'en ').replace('en milieu', 'au milieu')}` : 'ton nexus'}`, contre,
+      choix('🧱', 'Tous à la tour', 'Elle se bat avec vous. Le reste de la carte est à eux.', [{ quoi: 'defendre', ligne }, null]),
+      choix('⚔️', 'Leur sauter dessus', 'Tout de suite, sans regarder le nombre.', [{ quoi: 'aller', x: danger[0].x, y: danger[0].y }, null], [{ quoi: 'engager' }, nous.filter(c => dist(c, danger[0]) < 25).map(c => c.r)]),
+      danger[0].ligne && pousser(autre, 'La laisser, et pousser', 'Une tour pour une tour.'));
+  }
+  if (depuis < ENTRE) return null;
+  if (plus >= 2) {
+    const ligne = avancee(M, camp), o = nashor.pv > 0 ? nashor : dragon.pv > 0 ? dragon : null, sous = nous.reduce((s, c) => s + c.or, 0);
+    return offrir('avance', '💥', `${5 - eux.length} des leurs sont tombés`, `${contre}, pour ${Math.ceil(Math.min(...M.champs.filter(c => c.camp !== camp && !enVie(c)).map(c => c.mort)) - M.t)} secondes au moins`,
+      pousser(ligne, 'Pousser', 'La vague y est déjà loin. Une tour, si vous faites vite.'),
+      o && choix(o.quoi === 'dragon' ? '🐉' : '🟣', o.quoi === 'dragon' ? 'Prendre le dragon' : 'Prendre le Nashor', 'Personne ou presque pour vous le voler.', [{ quoi: 'objectif', objectif: o.quoi }, null]),
+      choix('🏠', 'Rentrer s\'équiper', `${Math.round(sous / 100) * 100} pièces d'or à dépenser, et la vie pleine.`, [{ quoi: 'rentrer' }, null]));
+  }
+  if (plus <= -2) {
+    const ligne = avancee(M, 1 - camp);
+    return offrir('retard', '🩹', `${5 - nous.length} des tiens sont tombés`, contre,
+      choix('🧱', `Tenir ${LIEU[ligne]}`, 'Leur vague y est la plus loin chez vous.', [{ quoi: 'defendre', ligne }, null]),
+      choix('🏠', 'Rentrer se soigner', 'Ils ont la carte. Personne d\'autre ne tombe.', [{ quoi: 'rentrer' }, null]),
+      pousser(ligne === 'haut' ? 'bas' : 'haut', 'Pousser', 'Là où ils ne sont pas. Si on vous attrape, c\'est pire.'));
+  }
+  const x = depuis > 190 && M.champs.some(c => c.camp === camp && c.r === 'jungle' && enVie(c)) && isole(M, camp);
+  if (x && x.voisin) return offrir(`isole-${x.proie.r}`, '🎯', `${nomCourt(x.proie.n)} est loin de sa tour`, 'Personne avec lui, de ce que vous voyez',
+    choix('🎯', 'L\'attraper à deux', `Ton jungler et ${nomCourt(x.voisin.n)}. Les autres gardent leurs lignes.`, [x.ordre, x.qui]),
+    choix('⚔️', 'Tout le monde dessus', 'Il n\'en sort pas, mais vos lignes se vident.', [x.ordre, null]),
+    choix('🌾', 'Laisser faire', 'C\'est peut-être un appât.'));
+  return null;
+}
+/** La réponse à un moment : ses ordres partent, sans coûter de voix. */
+export function repondre(M, camp, choix) { M.cotes[camp].parle = M.t; for (const [ordre, qui] of choix.ordres) transmettre(M, camp, ordre, qui); }
+/** Ce qui est arrivé entre deux temps, lu du fil : par camp, { elim, tour, dragon, nashor }. */
+export const suites = (M, de, a) => [0, 1].map(camp => Object.fromEntries(['elim', 'tour', 'dragon', 'nashor'].map(q => [q, M.fil.filter(x => x.quoi === q && x.camp === camp && !x.seule && x.t > de && x.t <= a).length])));

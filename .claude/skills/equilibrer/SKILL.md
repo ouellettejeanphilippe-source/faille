@@ -23,7 +23,7 @@ Adapté de la commande `/equilibrer` de Cap 82-0 (`ouellettejeanphilippe-source/
 |---|---|---|
 | cartes, pièces, intentions | `node scripts/check_cartes.mjs` (`MESURE=1`, `PAIRES`) | ~20 s |
 | pouvoirs, liens, classes, repêchage | `node scripts/check_pouvoirs.mjs` | ~20 s |
-| Sur la Faille | `node scripts/check_coach.mjs` | ~25 s |
+| Sur la Faille | `node scripts/check_coach.mjs`, `node scripts/check_consignes.mjs` | ~1 min |
 | la forme d'une partie (durée, éliminations, objectifs) | `node scripts/check_feuilles.mjs` | ~3 s |
 | les jetons, l'année | `node scripts/check_saison.mjs` · `check_meta.mjs` | ~10 s chacun |
 | la courbe de l'année | `node scripts/mesure_saison.mjs` (`GRAINES`, `ROBOTS`, `PREMIERE`) | ~1 min |

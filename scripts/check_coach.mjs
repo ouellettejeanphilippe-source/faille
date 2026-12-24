@@ -9,7 +9,7 @@
  *
  *   node scripts/check_coach.mjs           (une demi-minute)
  */
-import { avancer, ordonner, idees, creerFaille, pvMax, VOIX, RASSEMBLER } from '../js/coach-sim.js';
+import { avancer, ordonner, creerFaille, pvMax, VOIX, RASSEMBLER } from '../js/coach-sim.js';
 import { equipeReelle } from '../js/sim.js';
 import { lireMonde } from './lib/monde.mjs';
 import { jouerFaille, picksDe } from './lib/faille.mjs';
@@ -36,10 +36,8 @@ const duel = (coachs, n, de) => Array.from({ length: n }, (_, i) => jouerFaille(
 borne('un coach qui parle bat un cinq laissé à lui-même', duel(['serieux', null], 10, 500), 0.8, 1);
 borne('un coach du Mondial bat un coach tranquille', duel(['mondial', 'tranquille'], 10, 600), 0.6, 1);
 
-/* L'ADJOINT de l'écran (`idees`) : toucher sa première proposition vaut mieux que se taire ; et un ordre au dragon, avant qu'il arrive, y mène. */
+/* Un ordre au dragon, avant qu'il arrive, y mène. */
 {
-  const suivi = M => { if (M.pas % 32 === 0 && M.gagnant === null) { const i = idees(M, 0)[0]; if (i) ordonner(M, 0, i.ordre, i.qui); } };
-  borne('suivre son adjoint bat un cinq laissé à lui-même', Array.from({ length: 10 }, (_, i) => jouerFaille(monde, 800 + i, [null, null], { memes: true, suivre: suivi }).gagnant === 0).filter(Boolean).length / 10, 0.7, 1);
   let la = 0;
   jouerFaille(monde, 9, [null, null], { memes: true, max: 299, suivre: M => { const d = M.objectifs.dragon; if (M.t === 300 - RASSEMBLER) ordonner(M, 0, { quoi: 'objectif', objectif: 'dragon' }); if (M.t === 299) la = M.champs.filter(c => c.camp === 0 && Math.hypot(c.x - d.x, c.y - d.y) < 8).length; } });
   borne('envoyés au dragon avant qu\'il arrive, ils y sont', la, 3, 5);
@@ -61,5 +59,5 @@ borne('un coach du Mondial bat un coach tranquille', duel(['mondial', 'tranquill
   for (let k = 0; k < 8 && c.mort === null; k++) avancer(M);
   exiger('un joueur qui va mourir rentre, ordre ou pas', c.mort !== null || Math.hypot(c.x - 7, c.y - 93) < avant, c.dit ? `« ${c.dit.mot} »` : '');
 }
-informer('les parties jouées', '56, sans écran');
+informer('les parties jouées', '46, sans écran');
 verdict('Sur la Faille, le mode coach');
