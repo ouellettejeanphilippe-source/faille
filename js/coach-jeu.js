@@ -1,9 +1,10 @@
 /*
  * SUR LA FAILLE, L'ÉCRAN : tu mènes ton cinq par la voix (le moteur : js/coach-sim.js). La carte se touche : un ennemi, on
  * va sur lui ; une fosse, on prend l'objectif ; une tour d'en face, on pousse sa ligne ; une des tiennes, on la défend ;
- * ailleurs, on y va. Sans joueur choisi, l'ordre va à toute l'équipe. La pause laisse donner ses ordres.
+ * ailleurs, on y va. Sans joueur choisi, l'ordre va à toute l'équipe. Ton adjoint propose deux coups, lus de la partie.
  *
- * Trois temps : l'avant-match (les équipes, le coach d'en face), la partie, le résultat. Rien ne compte nulle part.
+ * Au téléphone, la carte se regarde de près et suit l'action ; la petite carte montre tout. Un combat ralentit le temps.
+ * Rien ne compte nulle part.
  */
 import { esc, nomCourt, virgule } from './util.js';
 import { horloge } from './split.js';
@@ -11,13 +12,17 @@ import { ROLES } from './fiche.js';
 import { iconeChampion } from './images.js';
 import { jouerSon } from './sons.js';
 import { BASES, BOIS, CAMPS, FOSSES, MURS, TRACES } from './terrain.js';
-import { creerFaille, avancer, coacher, ordonner, voit, pvMax, ORDRES, NIVEAUX, VOIX, PAS } from './coach-sim.js';
+import { creerFaille, avancer, coacher, ordonner, idees, voit, pvMax, ORDRES, NIVEAUX, VOIX, PAS, RASSEMBLER } from './coach-sim.js';
 
-const TEMPS = 4;                 // secondes de partie par seconde, à ×1
+/* LE TEMPS : secondes de partie par seconde. Le calme file ; dès qu'un des tiens se bat, tout ralentit : on voit le combat, et un ordre a le temps d'y servir. */
+const CALME = 5, COMBAT = 1.8;
 const VITESSES = [1, 2, 4];
 const RAPIDES = ['engager', 'reculer', 'libre'];
-const FIL_TIENT = 14;            // combien de secondes de partie un événement reste affiché
-let F = null;                    // la partie en cours : { el, M, toi, choisi, vitesse, pause, … }
+const FIL_TIENT = 2800, BULLE = 2200;   // en millisecondes
+const ZOOM = 6.8;                // une unité de la carte, en pixels, quand la carte entière serait trop petite
+const RAYON = 17;                // un champion, en pixels
+const MINI = 96;                 // la petite carte, en pixels
+let F = null;                    // la partie en cours
 
 /** L'avant-match. `equipes` : [toi, eux] ou null ; `cinq` : ta saison a un cinq à amener ; `niveau` : le coach d'en face. */
 export function ecranAvantFaille(equipes, niveau, cinq) {
@@ -26,7 +31,7 @@ export function ecranAvantFaille(equipes, niveau, cinq) {
     <p class="sous">Tes cinq jouent, toi tu parles. Touche la carte pour les envoyer quelque part ; ils t'écoutent, sauf quand ils pensent mourir.</p>
     ${equipes ? `<ol class="alignement">${equipes.map(cote).join('')}</ol>` : '<p class="sous">La roulette tourne…</p>'}
     <h3>Le coach d'en face</h3><div class="puces">${Object.entries(NIVEAUX).map(([id, [mot]]) => `<button class="puce${id === niveau ? ' on' : ''}" data-coach-niveau="${id}">${mot}</button>`).join('')}</div>
-    <h3>Tes ordres</h3><ul class="regles-liste"><li>Rien de choisi : toute l'équipe, ${VOIX.equipe} de voix. Un joueur choisi : ${VOIX.seul}.</li><li>Touche un ennemi : sur lui. Le dragon ou le Nashor : on le prend. Une tour : on la pousse, ou on la défend.</li><li>La pause arrête le temps ; tes ordres passent quand même.</li></ul>
+    <h3>Tes ordres</h3><ul class="regles-liste"><li>Ton adjoint te propose des coups : touche celui que tu veux, ou décide autrement.</li><li>Touche la carte : un ennemi, on va sur lui ; le dragon ou le Nashor, on le prend ; une tour, on la pousse ou on la défend. Glisse pour regarder ailleurs.</li><li>Un ordre à l'équipe coûte ${VOIX.equipe} de voix ; choisis un joueur, et c'est ${VOIX.seul}.</li><li>Un combat ralentit le temps. La pause l'arrête, et tes ordres passent quand même.</li></ul>
     <div class="actionbar"><button id="coach-jouer" class="go"${equipes ? '' : ' disabled'}>Commencer</button><button id="coach-autres"${equipes ? '' : ' disabled'}>Autres équipes</button>${cinq ? '<button id="coach-cinq">Avec mon cinq</button>' : ''}</div>`;
 }
 
@@ -39,17 +44,19 @@ function picksDe(cinq, pris) {
 export function lancerFaille(el, { equipes, niveau, graine, champions, fin }) {
   arreterFaille();
   const pris = new Set(), M = creerFaille(equipes, { graine, picks: equipes.map(e => picksDe(e.cinq, pris)), classes: champions.classes });
-  el.innerHTML = `<div class="fa-tete"><span class="fa-camp"><b>${esc(equipes[0].nom)}</b><i id="fa-0"></i></span><span class="fa-centre"><b id="fa-score"></b><small id="fa-temps"></small></span><span class="fa-camp eux"><b>${esc(equipes[1].nom)}</b><i id="fa-1"></i></span></div>
-    <canvas id="fa-carte" aria-label="La Faille : touche un endroit pour y envoyer ton équipe"></canvas>
-    <p id="fa-fil" class="fa-fil" aria-live="polite"></p>
-    <div class="fa-voix"><span id="fa-a"></span><span id="fa-voix" class="pips"></span></div>
+  el.innerHTML = `<div class="fa-jeu"><div class="fa-tete"><span class="fa-camp"><b>${esc(equipes[0].nom)}</b><i id="fa-0"></i></span><span class="fa-centre"><b id="fa-score"></b><small id="fa-temps"></small></span><span class="fa-camp eux"><b>${esc(equipes[1].nom)}</b><i id="fa-1"></i></span></div>
+    <div class="fa-vue"><canvas id="fa-carte" aria-label="La Faille : touche un endroit pour y envoyer ton équipe, glisse pour regarder ailleurs"></canvas><p id="fa-fil" class="fa-fil" aria-live="polite"></p></div>
+    <div class="fa-mains"><div class="fa-voix"><span id="fa-a"></span><span id="fa-voix" class="pips"></span></div>
     <div id="fa-cinq" class="fa-cinq">${Object.keys(ROLES).map((r, i) => `<button class="fa-joueur" data-fa-role="${r}" aria-label="${esc(M.champs[i].n)}"><img alt="" src="${iconeChampion(champions, M.champs[i].champion) || ''}"><b>${esc(nomCourt(M.champs[i].n))}</b><i class="fa-vie"><i></i></i><small></small><em></em></button>`).join('')}</div>
-    <div class="fa-ordres">${RAPIDES.map(q => `<button data-fa-ordre="${q}">${ORDRES[q][0]} ${ORDRES[q][1]}</button>`).join('')}</div>
-    <div class="fa-ordres"><button id="fa-pause">Pause</button><button id="fa-vite">Vitesse ×1</button></div>`;
+    <div class="fa-idees" id="fa-idees"></div>
+    <div class="fa-ordres">${RAPIDES.map(q => `<button data-fa-ordre="${q}">${ORDRES[q][0]} ${ORDRES[q][1].replace('Jouez libre', 'Libre')}</button>`).join('')}<button id="fa-pause" aria-label="Pause">❚❚</button><button id="fa-vite" aria-label="Vitesse">×1</button></div></div></div>`;
   const cv = el.querySelector('canvas');
   const images = M.champs.map(c => { const u = iconeChampion(champions, c.champion); if (!u) return null; const i = new Image(); i.src = u; return i; });
-  F = { el, cv, M, niveau, fin, images, choisi: null, vitesse: 0, pause: false, reste: 0, avant: performance.now(), vu: 0, pings: [], fond: null, places: M.champs.map(c => [c.x, c.y]), anim: 0, texte: '' };
-  cv.addEventListener('pointerdown', toucherCarte);
+  F = { el, cv, M, niveau, fin, images, choisi: null, vitesse: 0, pause: false, reste: 0, avant: performance.now(), vu: 0, pings: [], fond: null, places: M.champs.map(c => [c.x, c.y]), vis: [], pv: M.champs.map(c => c.pv), coups: M.champs.map(() => 0), bulles: M.champs.map(() => null), anim: 0, texte: null, cam: { x: 22, y: 78 }, suivi: 2, regard: 0, allure: CALME, combat: 0, idees: [], doigt: null };
+  cv.addEventListener('pointerdown', poser);
+  cv.addEventListener('pointermove', glisser);
+  cv.addEventListener('pointerup', lever);
+  cv.addEventListener('pointercancel', () => { if (F) F.doigt = null; });
   F.anim = requestAnimationFrame(image);
 }
 /** Arrête la partie et libère l'écran. */
@@ -63,89 +70,184 @@ export function pauserFaille() {
 }
 
 /* ---- LE TEMPS ---- */
+const ecart = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+/* Un combat qu'on voit : un des tiens frappe ou se fait frapper. Rend son milieu, ou null. */
+function leCombat(M) {
+  const pris = new Set();
+  for (const c of M.champs) {
+    const x = c.but && c.but.cible;
+    if (c.mort === null && x && x.mort === null && ecart(c, x) < 10.5 && voit(M, 0, c.camp ? c : x)) { pris.add(c); pris.add(x); }
+  }
+  if (!pris.size) return null;
+  const xs = [...pris];
+  return { x: xs.reduce((s, c) => s + c.x, 0) / xs.length, y: xs.reduce((s, c) => s + c.y, 0) / xs.length };
+}
 function image(t) {
   if (!F) return;
-  const dt = Math.min(0.1, (t - F.avant) / 1000);
+  const dt = Math.min(0.1, (t - F.avant) / 1000), M = F.M;
   F.avant = t;
-  if (!F.pause && F.M.gagnant === null && !document.hidden) {
-    F.reste += dt * TEMPS * VITESSES[F.vitesse];
-    while (F.reste >= PAS) { F.places = F.M.champs.map(c => [c.x, c.y]); avancer(F.M); coacher(F.M, 1, F.niveau); F.reste -= PAS; }
+  if (!F.pause && M.gagnant === null && !document.hidden) {
+    F.lieu = leCombat(M);
+    if (F.lieu) F.combat = t;
+    const v = VITESSES[F.vitesse], vise = t - F.combat < 900 && F.combat ? COMBAT * v : CALME * v;
+    F.allure += (vise - F.allure) * Math.min(1, dt * 6);
+    F.reste += dt * F.allure;
+    while (F.reste >= PAS) { F.places = M.champs.map(c => [c.x, c.y]); avancer(M); coacher(M, 1, F.niveau); F.reste -= PAS; }
   }
-  evenements();
-  dessiner();
+  evenements(t);
+  regarder(t, dt);
+  dessiner(t);
   if (t - (F.maj || 0) > 200) { F.maj = t; chiffres(); }
-  if (F.M.gagnant !== null) { F.fini = F.fini || t; if (t - F.fini > 1600) { resultat(); return; } }
+  if (M.gagnant !== null) { F.fini = F.fini || t; if (t - F.fini > 1600) { resultat(); return; } }
   F.anim = requestAnimationFrame(image);
 }
 const SON = { elim: 'elim', tour: 'tour', dragon: 'objectif', nashor: 'objectif' };
-function evenements() {
+const annoncer = (mot, camp = null) => { F.texte = { mot, camp, t: performance.now() }; };
+function evenements(t) {
   for (; F.vu < F.M.fil.length; F.vu++) {
     const x = F.M.fil[F.vu];
     if (SON[x.quoi]) jouerSon(SON[x.quoi]);
-    if (x.texte) { F.texte = x.texte; F.texteT = x.t; F.texteCamp = x.camp; }
+    if (x.texte) annoncer(x.texte, x.camp);
   }
+  F.M.champs.forEach((c, i) => {
+    if (c.pv < F.pv[i] - 4) F.coups[i] = t;
+    F.pv[i] = c.pv;
+    if (!c.camp && c.dit && c.dit !== (F.bulles[i] || {}).dit) F.bulles[i] = { dit: c.dit, t };
+  });
+}
+
+/* ---- LE REGARD : la carte au complet quand elle se lit ; sinon, de près, là où ça se passe ---- */
+function cadre() {
+  const w = F.cv.clientWidth, h = F.cv.clientHeight, plein = Math.min(w, h) / 100, z = plein >= 4.8 ? plein : ZOOM;
+  return { w, h, z, pres: z > plein * 1.05 };
+}
+/* De près, on peut regarder un peu passé le coin d'en haut : leur base ne reste pas sous la petite carte. */
+const borner = (v, demi, avant, apres) => (demi >= 50 ? 50 : Math.max(demi - avant, Math.min(100 - demi + apres, v)));
+function regarder(t, dt) {
+  const { w, h, z, pres } = cadre(), M = F.M, marge = pres ? (MINI + 6) / z : 0;
+  if (!w) return;
+  if (!F.doigt && t - F.regard > 5000) {
+    if (F.choisi) F.suivi = M.champs.findIndex(c => c.r === F.choisi);
+    const c = M.champs[F.suivi], but = !F.choisi && F.lieu ? F.lieu : c.mort === null ? c : null;
+    if (but) { const k = Math.min(1, dt * 3.5); F.cam.x += (but.x - F.cam.x) * k; F.cam.y += (but.y - F.cam.y) * k; }
+  }
+  F.cam.x = borner(F.cam.x, w / 2 / z, 0, marge);
+  F.cam.y = borner(F.cam.y, h / 2 / z, marge, 0);
+}
+/* La petite carte, dans le coin : elle montre tout, et on la touche pour regarder ailleurs. */
+const dansLaMini = (x, y) => { const k = cadre(); return k.pres && x > k.w - MINI - 6 && y < MINI + 6; };
+const regarderLa = (x, y) => { const k = cadre(); F.cam = { x: ((x - (k.w - MINI - 6)) / MINI) * 100, y: ((y - 6) / MINI) * 100 }; F.regard = performance.now(); };
+const surLaCarte = (x, y) => { const k = cadre(); return { x: F.cam.x + (x - k.w / 2) / k.z, y: F.cam.y + (y - k.h / 2) / k.z }; };
+const point = ev => { const b = F.cv.getBoundingClientRect(); return [ev.clientX - b.left, ev.clientY - b.top]; };
+function poser(ev) {
+  const [x, y] = point(ev), mini = dansLaMini(x, y);
+  F.doigt = { x, y, mini, loin: false, cam: { ...F.cam } };
+  F.cv.setPointerCapture(ev.pointerId);
+  if (mini) regarderLa(x, y);
+}
+function glisser(ev) {
+  const d = F && F.doigt;
+  if (!d) return;
+  const [x, y] = point(ev);
+  if (d.mini) { regarderLa(x, y); return; }
+  if (Math.hypot(x - d.x, y - d.y) > 10) d.loin = true;
+  if (d.loin) { const { z } = cadre(); F.cam = { x: d.cam.x - (x - d.x) / z, y: d.cam.y - (y - d.y) / z }; F.regard = performance.now(); }
+}
+function lever(ev) {
+  const d = F && F.doigt;
+  if (!d) return;
+  F.doigt = null;
+  if (!d.mini && !d.loin) toucherCarte(surLaCarte(...point(ev)));
 }
 
 /* ---- LES ORDRES ---- */
-function donner(ordre, p) {
-  if (F.M.gagnant !== null) return;
-  const parti = ordonner(F.M, 0, ordre, F.choisi ? [F.choisi] : null);
+function donner(ordre, p, qui = F.choisi ? [F.choisi] : null) {
+  const M = F.M;
+  if (M.gagnant !== null) return;
+  // Un objectif encore loin : on le dit, et l'ordre ne coûte rien.
+  const o = ordre.objectif && M.objectifs[ordre.objectif];
+  if (o && o.pv <= 0 && o.retour > M.t + RASSEMBLER) { annoncer(`${ordre.objectif === 'dragon' ? 'Le dragon' : 'Le Nashor'} arrive dans ${horloge((o.retour - M.t) / 60)}. Trop tôt.`); jouerSon('tap'); return; }
+  const parti = ordonner(M, 0, ordre, qui);
   jouerSon(parti ? 'signer' : 'tap');
-  if (parti && p) F.pings.push({ ...p, t: performance.now(), ico: ORDRES[ordre.quoi][0] });
-  if (!parti) { F.texte = 'Plus de voix : laisse-les jouer un peu.'; F.texteT = F.M.t; F.texteCamp = null; }
-  else F.choisi = null;
+  if (!parti) { annoncer('Plus de voix : elle revient toute seule.'); return; }
+  if (p) F.pings.push({ x: p.x, y: p.y, t: performance.now(), ico: ORDRES[ordre.quoi][0] });
+  if (F.choisi) { F.suivi = M.champs.findIndex(c => c.r === F.choisi); F.choisi = null; }
+  F.idees = [];
   chiffres();
 }
-function toucherCarte(ev) {
-  const b = F.cv.getBoundingClientRect(), p = { x: (100 * (ev.clientX - b.left)) / b.width, y: (100 * (ev.clientY - b.top)) / b.height }, M = F.M;
-  const pres = (x, r) => Math.hypot(x.x - p.x, x.y - p.y) < r, plus = (xs, r) => xs.filter(x => pres(x, r)).sort((u, v) => Math.hypot(u.x - p.x, u.y - p.y) - Math.hypot(v.x - p.x, v.y - p.y))[0];
-  const ennemi = plus(M.champs.filter(c => c.camp === 1 && c.mort === null && voit(M, 0, c)), 6);
-  if (ennemi) { donner({ quoi: 'cibler', cible: M.champs.indexOf(ennemi) }, ennemi); return; }
-  const fosse = plus(Object.values(M.objectifs), 7);
+function toucherCarte(p) {
+  const M = F.M, k = 1 / cadre().z, plus = (xs, px) => xs.map(x => [x, ecart(x, p)]).filter(([, d]) => d < px * k).sort((a, b) => a[1] - b[1]).map(([x]) => x)[0];
+  const ici = i => ({ i, ...(F.vis[i] || M.champs[i]) });
+  const ennemi = plus(M.champs.map((c, i) => (c.camp && c.mort === null && voit(M, 0, c) ? ici(i) : null)).filter(Boolean), 26);
+  if (ennemi) { donner({ quoi: 'cibler', cible: ennemi.i }, ennemi); return; }
+  const mien = plus(M.champs.map((c, i) => (!c.camp && c.mort === null ? ici(i) : null)).filter(Boolean), 24);
+  if (mien && F.choisi !== M.champs[mien.i].r) { choisir(M.champs[mien.i].r); return; }
+  const fosse = plus(Object.values(M.objectifs), 38);
   if (fosse) { donner({ quoi: 'objectif', objectif: fosse.quoi }, fosse); return; }
-  const mien = plus(M.champs.filter(c => c.camp === 0 && c.mort === null), 4);
-  if (mien && F.choisi !== mien.r) { F.choisi = mien.r; chiffres(); return; }
-  const tour = plus([...M.tours.filter(x => x.pv > 0), ...M.nexus], 6);
+  const tour = plus([...M.tours.filter(x => x.pv > 0), ...M.nexus], 26);
   if (tour) { donner({ quoi: tour.camp ? 'pousser' : 'defendre', ligne: tour.ligne || 'milieu' }, tour); return; }
-  donner({ quoi: 'aller', x: p.x, y: p.y }, p);
+  donner({ quoi: 'aller', x: Math.max(2, Math.min(98, p.x)), y: Math.max(2, Math.min(98, p.y)) }, p);
+}
+function choisir(r) {
+  F.choisi = F.choisi === r ? null : r;
+  F.regard = 0;
+  chiffres();
 }
 /** Un bouton de l'écran de la partie. Vrai s'il est pris. */
 export function toucherFaille(b) {
   if (!F) return false;
-  if (b.dataset.faRole) F.choisi = F.choisi === b.dataset.faRole ? null : b.dataset.faRole;
-  else if (b.dataset.faOrdre) donner({ quoi: b.dataset.faOrdre });
+  const { faRole, faOrdre, faIdee } = b.dataset;
+  if (faRole) choisir(faRole);
+  else if (faOrdre) donner({ quoi: faOrdre });
+  else if (faIdee) { const i = F.idees.find(x => x.cle === faIdee); if (i) { F.choisi = null; donner(i.ordre, i.ordre.cible !== undefined ? F.M.champs[i.ordre.cible] : i.ordre.objectif ? F.M.objectifs[i.ordre.objectif] : null, i.qui); } }
   else if (b.id === 'fa-pause') F.pause = !F.pause;
   else if (b.id === 'fa-vite') F.vitesse = (F.vitesse + 1) % VITESSES.length;
   else if (b.id === 'fa-fini') { const fin = F.fin; arreterFaille(); fin(); return true; }
   else return false;
-  chiffres();
+  if (F) chiffres();
   return true;
 }
 
 /* ---- CE QUI SE LIT ---- */
 const or = (M, camp) => M.champs.filter(c => c.camp === camp).reduce((s, c) => s + c.or + c.equip, 0);
+/* Les deux coups que ton adjoint te propose : pas ceux que tes joueurs font déjà. */
+function proposer(M) {
+  const fait = i => { const qui = M.champs.filter(c => !c.camp && c.mort === null && (!i.qui || i.qui.includes(c.r))), o = c => c.ordre || c.attente[0]; return qui.filter(c => o(c) && o(c).quoi === i.ordre.quoi && o(c).ligne === i.ordre.ligne && o(c).objectif === i.ordre.objectif).length * 2 >= qui.length; };
+  return idees(M, 0).filter(i => !fait(i)).slice(0, 2);
+}
 function chiffres() {
-  const { el, M } = F, $ = q => el.querySelector(q), k = M.cotes;
+  const { el, M } = F, $ = q => el.querySelector(q), k = M.cotes, la = performance.now();
   if (!$('#fa-score')) return;
   $('#fa-score').textContent = `${k[0].kills} – ${k[1].kills}`;
-  const ecart = or(M, 0) - or(M, 1);
-  $('#fa-temps').textContent = `${horloge(M.t / 60)} · ${Math.abs(ecart) < 300 ? 'or égal' : `${ecart > 0 ? '+' : '−'}${virgule(Math.abs(ecart) / 1000)} k`}`;
+  const avance = or(M, 0) - or(M, 1);
+  $('#fa-temps').textContent = `${horloge(M.t / 60)} · ${Math.abs(avance) < 300 ? 'or égal' : `${avance > 0 ? '+' : '−'}${virgule(Math.abs(avance) / 1000)} k`}`;
   [0, 1].forEach(c => { $(`#fa-${c}`).textContent = `${k[c].tours} 🏰 ${k[c].dragons} 🐉${k[c].nashor > M.t ? ' 🟣' : ''}`; });
   $('#fa-voix').innerHTML = `Ta voix ${Array.from({ length: VOIX.max }, (_, i) => `<i class="${i < Math.floor(k[0].voix) ? 'on' : ''}"></i>`).join('')}`;
   $('#fa-a').innerHTML = F.choisi ? `Tu parles à <b>${esc(nomCourt(M.champs.find(c => c.camp === 0 && c.r === F.choisi).n))}</b>` : 'Tu parles à <b>toute l\'équipe</b>';
-  const o = M.objectifs, quand = x => (x.pv > 0 ? 'là' : horloge(Math.max(0, x.retour - M.t) / 60));
-  $('#fa-fil').textContent = F.texteT !== undefined && M.t - F.texteT < FIL_TIENT ? F.texte : `🐉 ${quand(o.dragon)} · 🟣 ${quand(o.nashor)}`;
-  $('#fa-fil').className = `fa-fil${M.t - F.texteT < FIL_TIENT && F.texteCamp !== null ? ` camp-${F.texteCamp}` : ''}`;
+  const o = M.objectifs, quand = x => (x.pv > 0 ? 'là' : horloge(Math.max(0, x.retour - M.t) / 60)), dit = F.texte && la - F.texte.t < FIL_TIENT ? F.texte : null;
+  $('#fa-fil').textContent = F.pause ? 'En pause : tes ordres passent' : dit ? dit.mot : `🐉 ${quand(o.dragon)} · 🟣 ${quand(o.nashor)}`;
+  $('#fa-fil').className = `fa-fil${dit && dit.camp !== null ? ` camp-${dit.camp}` : ''}`;
   el.querySelectorAll('.fa-joueur').forEach((b, i) => {
     const c = M.champs[i];
     b.classList.toggle('on', F.choisi === c.r);
     b.classList.toggle('mort', c.mort !== null);
     b.querySelector('.fa-vie i').style.width = `${(100 * c.pv) / pvMax(M, c)}%`;
-    b.querySelector('small').textContent = c.mort !== null ? `${Math.ceil(c.mort - M.t)} s` : `${c.niveau} · ${c.k}/${c.m}/${c.a}`;
+    b.querySelector('small').textContent = c.mort !== null ? `${Math.ceil(c.mort - M.t)} s` : `${c.k}/${c.m}/${c.a}`;
     b.querySelector('em').textContent = c.ordre ? ORDRES[c.ordre.quoi][0] : c.attente.length ? '…' : '';
   });
-  $('#fa-pause').textContent = F.pause ? 'Reprendre' : 'Pause';
-  $('#fa-vite').textContent = `Vitesse ×${VITESSES[F.vitesse]}`;
+  // Une proposition reste au moins deux secondes : on ne touche pas un bouton qui change sous le doigt.
+  if (!F.idees.length || la - (F.ideesT || 0) > 2000) {
+    const n = proposer(M), cles = n.map(i => i.cle).join();
+    F.idees = n;
+    F.ideesT = la;
+    if (cles !== F.ideesCles) {
+      F.ideesCles = cles;
+      $('#fa-idees').innerHTML = n.map(i => `<button data-fa-idee="${i.cle}"><small>${esc(i.fait)}</small><b>${i.ico} ${esc(i.mot)}</b></button>`).join('') || '<p>Rien ne presse : ils jouent leurs lignes. Touche la carte pour les envoyer quelque part.</p>';
+    }
+  }
+  $('#fa-pause').textContent = F.pause ? '▶' : '❚❚';
+  $('#fa-pause').setAttribute('aria-label', F.pause ? 'Reprendre' : 'Pause');
+  $('#fa-vite').textContent = `×${VITESSES[F.vitesse]}`;
 }
 function resultat() {
   const { M, el } = F, gagne = M.gagnant === 0, k = M.cotes;
@@ -176,55 +278,98 @@ function leFond(px) {
   BASES.forEach(([x, y], k) => { g.beginPath(); g.arc(x, y, 9, 0, 7); g.globalAlpha = 0.28; g.fillStyle = camp(k); g.fill(); g.globalAlpha = 1; });
   return c;
 }
-function barre(g, x, y, l, part, teinte) { g.fillStyle = '#000'; g.fillRect(x - l / 2 - 0.2, y - 0.2, l + 0.4, 1.2); g.fillStyle = teinte; g.fillRect(x - l / 2, y, l * Math.max(0, part), 0.8); }
-function dessiner() {
-  const { cv, M } = F, px = Math.round(cv.clientWidth * Math.min(3, devicePixelRatio || 1));
-  if (!px) return;
-  if (cv.width !== px) { cv.width = cv.height = px; F.fond = leFond(px); }
-  const g = cv.getContext('2d'), part = F.pause ? 1 : F.reste / PAS;
+/* Les champions qui se marchent dessus s'écartent, à l'écran seulement. */
+function placer(part, k) {
+  const M = F.M, min = 1.7 * RAYON * k, out = [];
+  M.champs.forEach((c, i) => {
+    if (c.mort !== null || (c.camp && !voit(M, 0, c))) return;
+    const p = F.places[i], saut = Math.hypot(c.x - p[0], c.y - p[1]) > 5;
+    out[i] = saut ? { x: c.x, y: c.y } : { x: p[0] + (c.x - p[0]) * part, y: p[1] + (c.y - p[1]) * part };
+  });
+  for (let n = 0; n < 4; n++) for (let i = 0; i < 10; i++) for (let j = i + 1; j < 10; j++) {
+    const a = out[i], b = out[j];
+    if (!a || !b) continue;
+    let dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy);
+    if (d >= min) continue;
+    if (d < 0.01) { dx = Math.cos(i * 2 + j); dy = Math.sin(i * 2 + j); d = 1; }
+    const m = (min - Math.min(d, min)) / 2 / d;
+    a.x -= dx * m; a.y -= dy * m; b.x += dx * m; b.y += dy * m;
+  }
+  return out;
+}
+function dessiner(t) {
+  const { cv, M } = F, dpr = Math.min(2, devicePixelRatio || 1), { w, h, z, pres } = cadre();
+  if (!w || !h) return;
+  if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); F.fond = leFond(Math.min(1600, Math.round(100 * z * dpr))); }
+  // `k` : un pixel de l'écran, en unités de la carte.
+  const g = cv.getContext('2d'), part = F.pause ? 1 : F.reste / PAS, k = 1 / z, vis = F.vis = placer(part, k);
   g.setTransform(1, 0, 0, 1, 0, 0);
-  g.drawImage(F.fond, 0, 0);
-  g.scale(px / 100, px / 100);
+  g.fillStyle = '#080c0d'; g.fillRect(0, 0, cv.width, cv.height);
+  g.setTransform(z * dpr, 0, 0, z * dpr, (w / 2 - F.cam.x * z) * dpr, (h / 2 - F.cam.y * z) * dpr);
+  g.drawImage(F.fond, 0, 0, 100, 100);
   g.textAlign = 'center'; g.textBaseline = 'middle';
+  const rond = (x, y, r) => { g.beginPath(); g.arc(x, y, r, 0, 7); };
+  const barre = (x, y, l, p, teinte) => { g.fillStyle = '#000'; g.fillRect(x - (l / 2 + 1) * k, y - k, (l + 2) * k, 6 * k); g.fillStyle = teinte; g.fillRect(x - (l / 2) * k, y, l * Math.max(0, p) * k, 4 * k); };
   for (const x of M.tours) {
     if (x.pv <= 0) continue;
-    g.fillStyle = camp(x.camp); g.fillRect(x.x - 1.5, x.y - 1.9, 3, 3.8);
-    if (x.pv < x.max) barre(g, x.x, x.y - 3.4, 5, x.pv / x.max, camp(x.camp));
+    g.fillStyle = camp(x.camp); g.strokeStyle = '#000'; g.lineWidth = k;
+    trace(g, [[x.x - 8 * k, x.y + 11 * k], [x.x - 6 * k, x.y - 6 * k], [x.x, x.y - 13 * k], [x.x + 6 * k, x.y - 6 * k], [x.x + 8 * k, x.y + 11 * k]], true); g.fill(); g.stroke();
+    if (x.pv < x.max) barre(x.x, x.y - 21 * k, 30, x.pv / x.max, camp(x.camp));
   }
-  for (const x of M.nexus) { g.save(); g.translate(x.x, x.y); g.rotate(Math.PI / 4); g.fillStyle = x.pv > 0 ? camp(x.camp) : '#333'; g.fillRect(-2.4, -2.4, 4.8, 4.8); g.restore(); if (x.pv < x.max) barre(g, x.x, x.y - 5, 8, x.pv / x.max, camp(x.camp)); }
-  for (const o of Object.values(M.objectifs)) if (o.pv > 0) { g.font = '6px sans-serif'; g.fillText(o.quoi === 'dragon' ? '🐉' : '🟣', o.x, o.y); if (o.pv < o.max) barre(g, o.x, o.y - 5, 9, o.pv / o.max, couleur('--or')); }
+  for (const x of M.nexus) { g.save(); g.translate(x.x, x.y); g.rotate(Math.PI / 4); g.fillStyle = x.pv > 0 ? camp(x.camp) : '#333'; g.fillRect(-13 * k, -13 * k, 26 * k, 26 * k); g.restore(); if (x.pv < x.max) barre(x.x, x.y - 26 * k, 48, x.pv / x.max, camp(x.camp)); }
+  for (const o of Object.values(M.objectifs)) if (o.pv > 0) { g.font = `${30 * k}px sans-serif`; g.fillStyle = '#fff'; g.fillText(o.quoi === 'dragon' ? '🐉' : '🟣', o.x, o.y); if (o.pv < o.max) barre(o.x, o.y - 26 * k, 54, o.pv / o.max, couleur('--or')); }
   for (const v of M.vagues) {
     g.fillStyle = camp(v.camp);
-    for (let i = 0; i < Math.min(9, Math.ceil(v.n)); i++) { g.beginPath(); g.arc(v.x + ((i % 3) - 1) * 1.3, v.y + (Math.floor(i / 3) - 1) * 1.3, 0.52, 0, 7); g.fill(); }
+    for (let i = 0; i < Math.min(9, Math.ceil(v.n)); i++) { rond(v.x + ((i % 3) - 1) * 8 * k, v.y + (Math.floor(i / 3) - 1) * 8 * k, 3 * k); g.fill(); }
   }
-  // Où va celui à qui tu parles.
-  for (const c of M.champs.slice(0, 5)) if (c.mort === null && c.but && (F.choisi === c.r || (c.ordre && !F.choisi))) { g.setLineDash([1, 1]); g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 0.35; trace(g, [[c.x, c.y], [c.but.x, c.but.y]]); g.stroke(); g.setLineDash([]); }
-  for (const x of M.fil.slice(-12)) {
+  // Où va chacun de ceux qui ont un ordre, et celui à qui tu parles.
+  M.champs.slice(0, 5).forEach((c, i) => { if (vis[i] && c.but && (F.choisi === c.r || c.ordre)) { g.setLineDash([6 * k, 6 * k]); g.strokeStyle = 'rgba(255,255,255,.45)'; g.lineWidth = 2 * k; trace(g, [[vis[i].x, vis[i].y], [c.but.x, c.but.y]]); g.stroke(); g.setLineDash([]); } });
+  for (const x of M.fil.slice(-14)) {
     const age = M.t - x.t;
     if (age > 3 || !['elim', 'ulti', 'eclair', 'tour'].includes(x.quoi)) continue;
-    g.globalAlpha = 1 - age / 3; g.strokeStyle = x.quoi === 'eclair' ? '#fff' : camp(x.camp); g.lineWidth = 0.7;
-    g.beginPath(); g.arc(x.x, x.y, 2 + age * (x.quoi === 'ulti' ? 2 : 3), 0, 7); g.stroke(); g.globalAlpha = 1;
+    g.globalAlpha = 1 - age / 3; g.strokeStyle = x.quoi === 'eclair' ? '#fff' : camp(x.camp); g.lineWidth = 3 * k;
+    rond(x.x, x.y, (14 + age * (x.quoi === 'ulti' ? 16 : 10)) * k); g.stroke();
+    if (x.quoi === 'elim') { g.font = `${24 * k}px sans-serif`; g.fillStyle = '#fff'; g.fillText('💀', x.x, x.y - age * 8 * k); }
+    g.globalAlpha = 1;
   }
+  // Qui frappe qui : le trait part de celui qui frappe et file jusqu'à sa cible ; une tour tire de même.
+  const coup = (a, b, teinte, i) => { const p = ((M.t * 1.6 + i * 0.37) % 1), q = Math.max(0, p - 0.35), en = u => [a.x + (b.x - a.x) * u, a.y + (b.y - a.y) * u]; g.strokeStyle = teinte; g.lineCap = 'round'; g.globalAlpha = 0.25; g.lineWidth = 1.5 * k; trace(g, [en(0), en(1)]); g.stroke(); g.globalAlpha = 1; g.lineWidth = 4 * k; trace(g, [en(q), en(p)]); g.stroke(); };
+  M.champs.forEach((c, i) => { const x = c.but && c.but.cible, j = x ? M.champs.indexOf(x) : -1; if (j >= 0 && vis[i] && vis[j] && ecart(c, x) < 11) coup(vis[i], vis[j], camp(c.camp), i); });
+  M.tours.forEach((b, i) => { const v = b.pv > 0 && b.vise && b.vise.mort === null && vis[M.champs.indexOf(b.vise)]; if (v) coup({ x: b.x, y: b.y - 13 * k }, v, couleur('--or'), i); });
   M.champs.forEach((c, i) => {
-    if (c.mort !== null) return;
-    const vu = c.camp === 0 || voit(M, 0, c), p = F.places[i];
-    if (!vu) { if (c.vuA && M.t - c.vuA.t < 12) { g.globalAlpha = 0.5; g.font = '700 4px sans-serif'; g.fillStyle = camp(1); g.fillText('?', c.vuA.x, c.vuA.y); g.globalAlpha = 1; } return; }
-    const saut = Math.hypot(c.x - p[0], c.y - p[1]) > 5, x = saut ? c.x : p[0] + (c.x - p[0]) * part, y = saut ? c.y : p[1] + (c.y - p[1]) * part, r = F.choisi === c.r && !c.camp ? 3.7 : 3;
-    g.save(); g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = '#18222a'; g.fill(); g.clip();
-    const im = F.images[i];
-    if (im && im.complete && im.naturalWidth) g.drawImage(im, x - r, y - r, 2 * r, 2 * r); else { g.fillStyle = '#fff'; g.font = '700 2.6px sans-serif'; g.fillText(c.n.slice(0, 2).toUpperCase(), x, y); }
+    const p = vis[i];
+    if (!p) { if (c.camp && c.mort === null && c.vuA && M.t - c.vuA.t < 12) { g.globalAlpha = 0.6; g.font = `700 ${20 * k}px sans-serif`; g.fillStyle = camp(1); g.fillText('?', c.vuA.x, c.vuA.y); g.globalAlpha = 1; } return; }
+    const la = F.choisi === c.r && !c.camp, r = (la ? RAYON + 3 : RAYON) * k, im = F.images[i], choc = t - F.coups[i] < 140;
+    g.save(); rond(p.x, p.y, r); g.fillStyle = '#18222a'; g.fill(); g.clip();
+    if (im && im.complete && im.naturalWidth) g.drawImage(im, p.x - r, p.y - r, 2 * r, 2 * r); else { g.fillStyle = '#fff'; g.font = `700 ${14 * k}px sans-serif`; g.fillText(c.n.slice(0, 2).toUpperCase(), p.x, p.y); }
+    if (choc) { g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(p.x - r, p.y - r, 2 * r, 2 * r); }
     g.restore();
-    g.beginPath(); g.arc(x, y, r, 0, 7); g.strokeStyle = F.choisi === c.r && !c.camp ? '#fff' : camp(c.camp); g.lineWidth = 0.7; g.stroke();
-    barre(g, x, y - r - 1.8, 7, c.pv / pvMax(M, c), c.camp ? camp(1) : couleur('--bon'));
-    if (c.rappel !== null) { g.beginPath(); g.arc(x, y, r + 0.9, -1.57, -1.57 + 6.28 * (1 - (c.rappel - M.t) / 8)); g.strokeStyle = '#9fd8ff'; g.stroke(); }
-    if (!c.camp && c.dit && M.t - c.dit.t < 9) {
-      g.font = '700 2.9px sans-serif';
-      const l = g.measureText(c.dit.mot).width + 2, bx = Math.max(l / 2 + 1, Math.min(99 - l / 2, x));
-      g.fillStyle = 'rgba(255,255,255,.93)'; g.fillRect(bx - l / 2, y + r + 0.8, l, 4); g.fillStyle = '#10181d'; g.fillText(c.dit.mot, bx, y + r + 2.9);
-    }
+    rond(p.x, p.y, r); g.strokeStyle = la ? '#fff' : camp(c.camp); g.lineWidth = 3 * k; g.stroke();
+    barre(p.x, p.y - r - 9 * k, 38, c.pv / pvMax(M, c), c.camp ? camp(1) : couleur('--bon'));
+    if (c.rappel !== null) { g.beginPath(); g.arc(p.x, p.y, r + 5 * k, -1.57, -1.57 + 6.28 * (1 - (c.rappel - M.t) / 8)); g.strokeStyle = '#9fd8ff'; g.stroke(); }
   });
-  const la = performance.now();
-  F.pings = F.pings.filter(p => la - p.t < 900);
-  for (const p of F.pings) { const a = (la - p.t) / 900; g.globalAlpha = 1 - a; g.strokeStyle = '#fff'; g.lineWidth = 0.8; g.beginPath(); g.arc(p.x, p.y, 7 - 4 * a, 0, 7); g.stroke(); g.font = '5px sans-serif'; g.fillStyle = '#fff'; g.fillText(p.ico, p.x, p.y - 6 * a); g.globalAlpha = 1; }
-  if (F.pause) { g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(0, 0, 100, 100); }
+  // Ce qu'ils te répondent : jamais deux bulles l'une sur l'autre, la plus fraîche d'abord.
+  const bulles = [];
+  F.bulles.map((b, i) => ({ b, i })).filter(({ b, i }) => b && vis[i] && t - b.t < BULLE).sort((x, y) => y.b.t - x.b.t).forEach(({ b, i }) => {
+    g.font = `700 ${13 * k}px sans-serif`;
+    const l = g.measureText(b.dit.mot).width + 12 * k, p = vis[i], c = { x: p.x, y: p.y + (RAYON + 14) * k, l };
+    if (bulles.some(q => Math.abs(q.y - c.y) < 22 * k && Math.abs(q.x - c.x) < (q.l + c.l) / 2)) return;
+    bulles.push(c);
+    g.fillStyle = 'rgba(255,255,255,.94)'; g.fillRect(c.x - l / 2, c.y - 10 * k, l, 20 * k); g.fillStyle = '#10181d'; g.fillText(b.dit.mot, c.x, c.y);
+  });
+  F.pings = F.pings.filter(p => t - p.t < 1100);
+  for (const p of F.pings) { const a = Math.max(0, (t - p.t) / 1100); g.globalAlpha = 1 - a; g.strokeStyle = '#fff'; g.lineWidth = 4 * k; rond(p.x, p.y, (42 - 24 * a) * k); g.stroke(); g.font = `${26 * k}px sans-serif`; g.fillStyle = '#fff'; g.fillText(p.ico, p.x, p.y - 34 * k * a); g.globalAlpha = 1; }
+  if (pres) laMini(g, w, h, z, dpr);
+}
+function laMini(g, w, h, z, dpr) {
+  const M = F.M, u = 100 / MINI;
+  g.setTransform((dpr * MINI) / 100, 0, 0, (dpr * MINI) / 100, (w - MINI - 6) * dpr, 6 * dpr);
+  g.globalAlpha = 0.92; g.drawImage(F.fond, 0, 0, 100, 100); g.globalAlpha = 1;
+  for (const x of M.tours) if (x.pv > 0) { g.fillStyle = camp(x.camp); g.fillRect(x.x - 1.5 * u, x.y - 1.5 * u, 3 * u, 3 * u); }
+  for (const o of Object.values(M.objectifs)) if (o.pv > 0) { g.beginPath(); g.arc(o.x, o.y, 4 * u, 0, 7); g.fillStyle = couleur('--or'); g.fill(); }
+  M.champs.forEach((c, i) => { if (!F.vis[i]) return; g.beginPath(); g.arc(c.x, c.y, 3.5 * u, 0, 7); g.fillStyle = camp(c.camp); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = u * 0.8; g.stroke(); });
+  g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = 1.5 * u;
+  const l = Math.min(100, w / z), k = Math.min(100, h / z);
+  g.strokeRect(F.cam.x - l / 2, F.cam.y - k / 2, l, k);
+  g.strokeStyle = '#000'; g.strokeRect(0, 0, 100, 100);
 }
