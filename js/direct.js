@@ -101,10 +101,10 @@ function decor(T, t = -1) {
   return `<rect class="tf-sol" x="0" y="0" width="100" height="100" rx="3"/>${bois}<path class="tf-riviere" d="M4 4 L96 96"/>${lignes}${camps}${crabes}${fosses}${bases}${tours}${inhibs}`;
 }
 
-/** LA FAILLE D'UNE PARTIE JOUÉE, à plat (le sommaire) : les tours tombées, chaque élimination à sa place, aux couleurs de qui l'a faite. */
-export function faillePlate(T) {
-  const croix = T.evenements.filter(e => e.quoi === 'elim').map(e => `<text class="tf-croix camp-${e.camp}" x="${e.x.toFixed(1)}" y="${e.y.toFixed(1)}">✕</text>`).join('');
-  return `<div class="tf"><svg class="tf-carte" viewBox="0 0 100 100" aria-hidden="true">${decor(T, Infinity)}${croix}</svg></div>`;
+/** LA FAILLE À PLAT, à la minute `t` (le sommaire : la fin) : les tours tombées, chaque élimination à sa place, aux couleurs de qui l'a faite. */
+export function faillePlate(T, t = Infinity) {
+  const croix = T.evenements.filter(e => e.quoi === 'elim' && e.t <= t).map(e => `<text class="tf-croix camp-${e.camp}" x="${e.x.toFixed(1)}" y="${e.y.toFixed(1)}">✕</text>`).join('');
+  return `<div class="tf"><svg class="tf-carte" viewBox="0 0 100 100" aria-hidden="true">${decor(T, t)}${croix}</svg></div>`;
 }
 
 /* LA FAILLE DU DIRECT, dessinée une fois : le décor, puis les dix joueurs. */
@@ -245,10 +245,12 @@ function dessiner() {
 
 function avancer() {
   const avant = D.t;
-  D.t = Math.min(D.f.duree, D.t + (D.vitesse * PAS_MS) / 1000);
+  D.t = Math.min(D.arret, D.t + (D.vitesse * PAS_MS) / 1000);
   // Un son au plus par pas : le dernier événement qui vient d'arriver.
   const neuf = D.lignes.filter(x => x.t > avant && x.t <= D.t && SON[x.quoi]).pop();
   if (neuf) jouerSon(SON[neuf.quoi]);
+  // Un arrêt du match à cartes (js/saison-jeu.js) : le direct rend la main là.
+  if (D.t >= D.arret && D.arret < D.f.duree) { const f = D.fin; arreter(); f(); return; }
   if (D.t >= D.f.duree) {
     arreter();
     jouerSon(D.toi === null ? 'objectif' : D.toi === D.f.gagnant ? 'victoire' : 'defaite');
@@ -276,14 +278,15 @@ function leFil(feuille, noms, joueurs, graine, T, ch) {
  * Ouvre le direct dans `el`. `feuille` : la feuille ; `noms` : [bleu, rouge] ;
  * `joueurs` : [bleu, rouge] → cinq { n, r, champion, icone } dans l'ordre de
  * la feuille ; `graine` : celle de la partie (le commentateur, la carte) ;
- * `toi` : ton camp (0, 1) ou null.
+ * `toi` : ton camp (0, 1) ou null ; `de`, `arret` : la minute où le direct
+ * commence et celle où il rend la main (`fin()`), au match à cartes.
  */
-export function ouvrirDirect(el, { feuille, noms, joueurs, graine, toi }) {
+export function ouvrirDirect(el, { feuille, noms, joueurs, graine, toi, de = 0, arret = Infinity, fin = null }) {
   arreter();
   const T = terrainDe(feuille, noms, graine);
   // Où chacun est vu : à sa fontaine au départ ; il marche de là.
   const vus = [0, 1].map(c => [0, 1, 2, 3, 4].map(() => ({ x: BASES[c][0], y: BASES[c][1] })));
-  D = { f: feuille, noms, joueurs, toi, el, T, graine, lignes: leFil(feuille, noms, joueurs, graine, T, null), t: 0, tVu: 0, vus, rappels: rappelsDe(T, feuille, graine), recharges: recharges(feuille), champions: null, vitesse: VITESSES[0], minuterie: null };
+  D = { f: feuille, noms, joueurs, toi, el, T, graine, lignes: leFil(feuille, noms, joueurs, graine, T, null), t: de, tVu: de - SAUT - 1, arret: Math.min(arret, feuille.duree), fin, vus, rappels: rappelsDe(T, feuille, graine), recharges: recharges(feuille), champions: null, vitesse: VITESSES[0], minuterie: null };
   el.innerHTML = `<div class="dt-ecran"><div class="dt-tete"></div>${carte(T, joueurs)}<div class="dt-table"></div><div class="dt-bas"></div><div class="actionbar dt-gestes"></div></div>`;
   D.minuterie = setInterval(avancer, PAS_MS);
   gestes();
@@ -308,7 +311,7 @@ export function ouvrirDirect(el, { feuille, noms, joueurs, graine, toi }) {
         D.vitesse = VITESSES[(VITESSES.indexOf(D.vitesse) + 1) % VITESSES.length];
         gestes();
       } else if (b.id === 'dt-fin') {
-        D.t = D.f.duree - 1e-9;
+        D.t = D.arret - 1e-9;
         avancer();
       }
     });

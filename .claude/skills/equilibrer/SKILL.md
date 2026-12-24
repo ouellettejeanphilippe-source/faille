@@ -1,31 +1,32 @@
 ---
 name: equilibrer
-description: "Mesure l'équilibre d'un sujet du Rogue de Faille (une carte de plan de jeu, une stratégie, un coach, un pouvoir, un adjoint, un lien, le repêchage, un pack, la courbe des runs) avec les juges du dépôt, en paires, et propose un réglage chiffré. Ne change rien sans accord."
-argument-hint: "[sujet : cartes | strategies | pouvoirs | adjoints | liens | repechage | packs | runs | <nom>]"
+description: "Mesure l'équilibre d'un sujet de Faille (une carte de match, une pièce du banc, un coach, un pouvoir, un lien, le repêchage, la courbe de l'année, Sur la Faille) avec les juges du dépôt, en paires, et propose un réglage chiffré. Ne change rien sans accord."
+argument-hint: "[sujet : cartes | pieces | pouvoirs | liens | repechage | annee | coach | <nom>]"
 user-invocable: true
 ---
 
 # Équilibrer — le Rogue de Faille, mesuré
 
-Le sujet : `$ARGUMENTS` (vide : tout ce que `check_rogue` mesure).
+Le sujet : `$ARGUMENTS` (vide : tout ce que `check_cartes` et `check_pouvoirs` mesurent).
 
 Adapté de la commande `/equilibrer` de Cap 82-0 (`ouellettejeanphilippe-source/hockey`), elle-même tirée de `/balance-check` de Claude-Code-Game-Studios (Donchitos, licence MIT : https://github.com/Donchitos/Claude-Code-Game-Studios).
 
 ## 1. Lire avant de mesurer
 
-- `CLAUDE.md`, « Le rogue » et « Le méta et le direct » : les bornes du sujet (la rareté d'une carte, le 1,5 et le 2,5 victoires d'un pouvoir, le 4 du personnage complet, le 1 d'un adjoint, le fit d'une stratégie).
-- `MOTEUR.md`, la section du sujet (§7 le repêchage, §8 les cartes, §9 les liens, §10 les stratégies, §11 les pouvoirs).
+- `CLAUDE.md`, « La saison » et « Sur la Faille » : les bornes du sujet.
+- `MOTEUR.md`, la section du sujet (§7 le repêchage, §8 les cartes et le banc, §9 les liens, §10 les intentions, §11 les pouvoirs).
 - Le code du sujet : la constante qui le règle, son fichier.
 
 ## 2. Le juge
 
 | Sujet | Juge | Temps |
 |---|---|---|
-| cartes, coachs, pouvoirs, adjoints, stratégies, liens, classes, repêchage | `node scripts/check_rogue.mjs` | ~45 s |
+| cartes, pièces, intentions | `node scripts/check_cartes.mjs` (`MESURE=1`, `PAIRES`) | ~20 s |
+| pouvoirs, liens, classes, repêchage | `node scripts/check_pouvoirs.mjs` | ~20 s |
+| Sur la Faille | `node scripts/check_coach.mjs` | ~25 s |
 | la forme d'une partie (durée, éliminations, objectifs) | `node scripts/check_feuilles.mjs` | ~3 s |
-| les packs, les jetons, la run | `node scripts/check_gestion.mjs` · `check_meta.mjs` | ~3 s chacun |
-| la courbe des runs (la première dure, l'attentif contre le distrait, mener une vraie équipe) | `node scripts/check_profondeur.mjs` (`GRAINES`, `CAMPAGNES`, `RUNS_CAMPAGNE`) | ~7 s |
-| le robot « premier Signer » (le 18-0, le Rogue) | `node scripts/check_robot.mjs` (`SPLITS`, `RUNS`) | ~3 s |
+| les jetons, l'année | `node scripts/check_saison.mjs` · `check_meta.mjs` | ~10 s chacun |
+| la courbe de l'année | `node scripts/mesure_saison.mjs` (`GRAINES`, `ROBOTS`, `PREMIERE`) | ~1 min |
 
 Dis la commande et sa durée avant de la lancer. Un repère décimal se juge sur plusieurs graines, jamais sur une seule.
 

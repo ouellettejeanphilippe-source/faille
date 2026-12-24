@@ -107,22 +107,34 @@ export function creerSplit(equipes, { graine, rondes = 2, bo = 1, moteur = 2 }) 
   };
 }
 
+/**
+ * LA PROCHAINE PARTIE d'une série, jouée sans rien inscrire : { camps: [bleu, rouge], f: sa feuille }. Le perdant de la
+ * partie d'avant prend le côté bleu. `s.appelsParPartie[k]` : les cartes jouées dans la partie k (js/cartes.js), chacune
+ * à son équipe ({ t, eq, effet, duree }). Le match à cartes la rejoue à chaque arrêt : elle a son dé.
+ */
+export function prochainePartie(L, s) {
+  const k = s.parties.length;
+  const bleu = k && s.parties[k - 1].gagnant === 0 ? 1 : 0;
+  const camps = bleu ? [s.b, s.a] : [s.a, s.b];
+  // Le repêchage de la partie (js/repechage.js), sinon celui de la série : ses effets suivent chaque équipe d'un côté à l'autre.
+  const eff = (s.effetsParPartie && s.effetsParPartie[k]) || s.effets;
+  const effets = eff ? (bleu ? [eff[1], eff[0]] : eff) : undefined;
+  const g = graineDe(L.graine, `${s.cle}-${k}`);
+  if (L.moteur === 1) return { camps, f: jouerPartieV1(L.equipes[camps[0]], L.equipes[camps[1]], g, effets) };
+  const appels = ((s.appelsParPartie && s.appelsParPartie[k]) || []).map(a => ({ ...a, camp: camps.indexOf(a.eq) }));
+  return { camps, f: jouerPartie(L.equipes[camps[0]], L.equipes[camps[1]], g, effets, appels) };
+}
+
 /*
  * Une série jusqu'à sa dernière partie, ou `max` parties de plus (ta série de
  * séries se joue partie par partie). Le perdant de la partie d'avant prend le
  * côté bleu (la règle des ligues). Chaque partie a son dé : jouée seule ou
  * d'un bloc, elle donne la même chose.
  */
-function jouerSerie(L, s, max = Infinity) {
+export function jouerSerie(L, s, max = Infinity) {
   const besoin = Math.ceil(s.bo / 2);
   for (let n = 0; n < max && s.v[0] < besoin && s.v[1] < besoin; n++) {
-    const k = s.parties.length;
-    const bleu = k && s.parties[k - 1].gagnant === 0 ? 1 : 0;
-    const camps = bleu ? [s.b, s.a] : [s.a, s.b];
-    // Le repêchage de la partie (js/repechage.js), sinon celui de la série : ses effets suivent chaque équipe d'un côté à l'autre.
-    const eff = (s.effetsParPartie && s.effetsParPartie[k]) || s.effets;
-    const effets = eff ? (bleu ? [eff[1], eff[0]] : eff) : undefined;
-    const f = (L.moteur === 1 ? jouerPartieV1 : jouerPartie)(L.equipes[camps[0]], L.equipes[camps[1]], graineDe(L.graine, `${s.cle}-${k}`), effets);
+    const { camps, f } = prochainePartie(L, s);
     const gagnant = camps[f.gagnant] === s.a ? 0 : 1;
     s.parties.push({ bleu: camps[0], rouge: camps[1], feuille: f, gagnant });
     s.v[gagnant]++;
@@ -140,7 +152,9 @@ export function jouerJournee(L) {
 
 /**
  * Le classement : les séries gagnées, puis l'écart des parties, puis le face-à-face ;
- * l'ordre d'inscription tranche le reste. Rend [{ i, v, d, pv, pd }] du premier au dernier.
+ * l'ordre d'inscription tranche le reste. Entre trois équipes à égalité, le face-à-face peut tourner en rond (A bat B, B bat
+ * C, C bat A) : `Array.sort` ne promet alors aucun ordre, et le classement changeait d'un rechargement à l'autre. On insère
+ * donc chaque équipe nous-mêmes, dans l'ordre d'inscription, au milieu de celles déjà rangées. Rend [{ i, v, d, pv, pd }] du premier au dernier.
  */
 export function classement(L) {
   const lignes = L.equipes.map((_, i) => ({ i, v: 0, d: 0, pv: 0, pd: 0 }));
@@ -152,7 +166,14 @@ export function classement(L) {
     lignes[s.b].pv += s.v[1]; lignes[s.b].pd += s.v[0];
   }
   const face = (x, y) => jouees.filter(s => s.gagnant === x && (s.a === y || s.b === y)).length;
-  return lignes.sort((x, y) => y.v - x.v || (y.pv - y.pd) - (x.pv - x.pd) || face(y.i, x.i) - face(x.i, y.i) || x.i - y.i);
+  const ordre = (x, y) => y.v - x.v || (y.pv - y.pd) - (x.pv - x.pd) || face(y.i, x.i) - face(x.i, y.i) || x.i - y.i;
+  const rangees = [];
+  for (const l of lignes) {
+    let bas = 0, haut = rangees.length;
+    while (bas < haut) { const m = (bas + haut) >> 1; if (ordre(l, rangees[m]) < 0) haut = m; else bas = m + 1; }
+    rangees.splice(bas, 0, l);
+  }
+  return rangees;
 }
 
 /*

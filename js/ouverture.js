@@ -25,7 +25,7 @@ const ECLATS = 16;
  * Le paquet, petit (une tuile de la boutique) ou grand (l'ouverture) : son métal, sa marque, ce qu'il contient.
  * `metal` : bronze, argent, or, recrues, pros, legendes, depart.
  */
-export const paquetHtml = (metal, marque, n) => `<span class="paquet-corps paquet-${metal}">
+const paquetHtml = (metal, marque, n) => `<span class="paquet-corps paquet-${metal}">
   <span class="paquet-rabat paquet-haut" aria-hidden="true"></span>
   <span class="paquet-face"><span class="paquet-faille" aria-hidden="true"></span>
     <span class="paquet-marque"><small>Faille</small><b>${esc(marque)}</b></span><span class="paquet-n">${esc(n)}</span></span>

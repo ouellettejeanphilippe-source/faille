@@ -14,22 +14,20 @@
   <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
     <symbol id="i-retour" viewBox="0 0 24 24"><path d="M14.5 5.5L8 12l6.5 6.5"/></symbol>
     <symbol id="i-des" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9" r="1.1" fill="currentColor" stroke="none"/><circle cx="15" cy="9" r="1.1" fill="currentColor" stroke="none"/><circle cx="9" cy="15" r="1.1" fill="currentColor" stroke="none"/><circle cx="15" cy="15" r="1.1" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.1" fill="currentColor" stroke="none"/></symbol>
-    <symbol id="i-marche" viewBox="0 0 24 24"><path d="M3 4h2.5l2.2 10.5h10.6L20.5 7H7"/><circle cx="9.5" cy="19" r="1.4"/><circle cx="17" cy="19" r="1.4"/></symbol>
-    <symbol id="i-saut" viewBox="0 0 24 24"><path d="M5 5l9 7-9 7V5z" fill="currentColor" stroke="none"/><path d="M18 5v14"/></symbol>
-    <symbol id="i-boite" viewBox="0 0 24 24"><path d="M4 13l2.2-7h11.6L20 13v6H4z"/><path d="M4 13h4.5l1.5 2.5h4L15.5 13H20"/></symbol>
-    <symbol id="i-maillot" viewBox="0 0 24 24"><path d="M9 3h6l5 3-2 4-2-1v12H8V9L6 10 4 6z"/><path d="M9 3a3 3 0 0 0 6 0"/></symbol>
+    <symbol id="i-soir" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19M4 16l4 4M20 16l-4 4"/></symbol>
     <symbol id="i-joueurs" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.6 2.7-6 6-6s6 2.4 6 6"/><circle cx="17" cy="9" r="2.4"/><path d="M16 14.3c2.8.2 5 2.4 5 5.7"/></symbol>
     <symbol id="i-ligue" viewBox="0 0 24 24"><path d="M5 20V10M12 20V4M19 20v-7"/></symbol>
     <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
   </svg>
 
-  <!-- LE TABLEAU INDICATEUR, comme dans Cap 82-0 : toujours là. À gauche le retour et où en est la partie ; à droite les chiffres — le plafond pendant qu'on bâtit, la fiche, le rang et les jetons pendant le split — et le menu. -->
+  <!-- LE TABLEAU INDICATEUR, comme dans Cap 82-0 : toujours là. À gauche le retour et où en est la partie ; à droite les chiffres — tes cœurs et tes jetons, ou le plafond pendant qu'on bâtit un 18-0 — et le menu. -->
   <header class="topbar">
     <div class="topbar-inner">
       <button type="button" class="retour-btn" id="retourBtn" data-retour hidden><svg class="ico" aria-hidden="true"><use href="#i-retour"/></svg>Retour</button>
       <span class="ecusson-tete" id="teteEcusson" aria-hidden="true"></span>
       <div class="tete-id"><b class="tete-nom" id="teteNom">Faille</b><span class="tete-etat" id="teteEtat">—</span></div>
       <div class="tete-chiffres">
+        <div class="tete-ch tete-saison" id="teteSaison" hidden><b id="teteCoeurs">—</b><b id="teteJetons">—</b></div>
         <div class="tete-ch jauge" id="jauge" hidden><span class="tete-ch-l">Plafond restant</span><b class="tete-ch-v" id="jaugeReste">—</b><span class="piste" aria-hidden="true"><span class="rempli" id="jaugeRempli"></span></span></div>
       </div>
       <button type="button" class="menu-btn" id="menuBtn" hidden aria-label="Menu"><svg class="ico" aria-hidden="true"><use href="#i-menu"/></svg></button>
@@ -45,37 +43,37 @@
       </footer>
     </section>
 
+    <!-- LA SAISON (js/saison-jeu.js) : une scène à la fois ; ses onglets quand rien n'attend ton geste. -->
+    <section id="saison" class="ecran" hidden>
+      <nav class="sousnav" id="sa-sousnav" hidden></nav>
+      <div id="sa-vue" class="corps"></div>
+      <div class="actionbar" id="sa-actions"></div>
+    </section>
+
+    <!-- LE 18-0 (js/dixhuit-jeu.js) : ton cinq se bâtit, puis le split. -->
     <section id="bati" class="ecran" hidden>
-      <div class="ecran-tete"><h1>Ton cinq</h1><p id="bati-mandat" class="mandat"></p></div>
+      <div class="ecran-tete"><h1>Ton cinq</h1><p class="mandat">Un split, ses séries, le titre ou rien.</p></div>
       <div class="corps">
         <ol id="alignement" class="alignement serre"></ol>
         <p id="etat" class="etat"></p>
-        <!-- Au Rogue : la case en cours (son loto), puis le pack de départ (js/depart.js). -->
-        <div id="depart-cases"></div>
       </div>
       <div class="actionbar">
         <button id="roulette" class="go"><svg class="ico" aria-hidden="true"><use href="#i-des"/></svg><span>Tourner la roulette</span></button>
-        <button id="pack" class="go" hidden>🧰 Ouvrir le pack de départ</button>
-        <button id="jouer" class="go" hidden>Jouer le split</button>
+        <button id="jouer" class="go" hidden>Jouer le 18-0</button>
       </div>
     </section>
-
-    <!-- LE SPLIT, en sections (la barre du bas), les mêmes que Cap 82-0 : le Bureau, les Joueurs, le Cinq, le Marché (au Rogue), la Ligue. L'action principale reste en bas, au-dessus de la barre. -->
     <section id="split" class="ecran" hidden>
-      <div id="bande"></div>
-      <nav class="sousnav" id="sousnav" hidden></nav>
+      <nav class="sousnav" id="sousnav"></nav>
       <div id="vue" class="corps"></div>
       <div class="actionbar">
-        <button id="decision" class="go" hidden>Une décision t'attend</button>
-        <button id="journee" class="go">Jouer ce soir</button>
         <button id="series" class="go" hidden>Lancer les séries</button>
         <button id="ronde" class="go" hidden>Ronde suivante</button>
         <button id="bilan-ouvrir" class="go" hidden>Le bilan du split</button>
+        <button id="bilan-nouvelle" class="go" hidden>Une autre partie</button>
         <button id="regarder" hidden>▶ Regarder</button>
-        <button id="jusqua" title="Jusqu'aux séries, ou jusqu'à la prochaine décision"><svg class="ico" aria-hidden="true"><use href="#i-saut"/></svg>Jusqu'aux séries</button>
+        <button id="bilan-titre" hidden>Au titre</button>
       </div>
     </section>
-    <section id="bilan" class="ecran" hidden></section>
 
     <!-- Les couches, dans l'ordre où elles s'empilent : la dernière ouverte passe dessus. -->
     <section id="menu" class="couche" hidden></section>
@@ -86,6 +84,7 @@
     <section id="deblocages" class="couche" hidden></section>
     <section id="depart" class="couche" hidden></section>
     <section id="exhibition" class="couche" hidden></section>
+    <section id="coach" class="couche" aria-label="Sur la Faille" hidden></section>
     <section id="vestiaire" class="couche" hidden>
       <header class="bandeau" id="vestiaire-bandeau"></header>
       <div class="combler"><span>À combler <b id="vestiaire-libres"></b></span><span>Ce choix <b id="vestiaire-max"></b></span></div>
@@ -94,23 +93,17 @@
     </section>
     <section id="repechage" class="couche" hidden></section>
     <section id="album" class="couche" hidden></section>
-    <section id="soir" class="couche" hidden></section>
-    <!-- Le plan de match s'ouvre aussi de Ce soir : il vient après lui, par-dessus. -->
-    <section id="strategie" class="couche" hidden></section>
     <section id="sommaire" class="couche" hidden></section>
     <section id="feuille" class="couche" hidden></section>
     <section id="direct" class="couche" hidden></section>
     <section id="carte" class="couche" hidden></section>
-    <!-- Un choix en plein écran (la Boîte n'a que ses lignes) ; l'ouverture d'un pack, par-dessus tout. -->
-    <section id="choix" class="couche feuille" hidden></section>
+    <!-- L'ouverture d'un paquet, par-dessus tout. -->
     <section id="ouverture" class="couche ouverture" hidden></section>
   </main>
 
   <nav class="navbar" id="nav" hidden>
-    <button class="navtab" data-section="bureau"><svg class="ico" aria-hidden="true"><use href="#i-boite"/></svg><span class="navtab-lbl">Bureau</span></button>
-    <button class="navtab" data-section="joueurs"><svg class="ico" aria-hidden="true"><use href="#i-joueurs"/></svg><span class="navtab-lbl">Joueurs</span></button>
-    <button class="navtab" data-section="cinq"><svg class="ico" aria-hidden="true"><use href="#i-maillot"/></svg><span class="navtab-lbl">Cinq</span></button>
-    <button class="navtab" data-section="marche"><svg class="ico" aria-hidden="true"><use href="#i-marche"/></svg><span class="navtab-lbl">Marché</span></button>
+    <button class="navtab" data-section="soir"><svg class="ico" aria-hidden="true"><use href="#i-soir"/></svg><span class="navtab-lbl">Ce soir</span></button>
+    <button class="navtab" data-section="equipe"><svg class="ico" aria-hidden="true"><use href="#i-joueurs"/></svg><span class="navtab-lbl">Équipe</span></button>
     <button class="navtab" data-section="ligue"><svg class="ico" aria-hidden="true"><use href="#i-ligue"/></svg><span class="navtab-lbl">Ligue</span></button>
   </nav>
   <p id="avis" class="avis" role="status" hidden></p>

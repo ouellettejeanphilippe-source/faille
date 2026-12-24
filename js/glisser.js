@@ -2,15 +2,14 @@
  * LES GESTES DU DOIGT (repris de Cap 82-0 ; JP : *navigation plus fluide sur mobile avec swipe*).
  *
  * BALAYER D'UN ONGLET À L'AUTRE. Un geste horizontal franc (au moins SEUIL pixels, deux fois plus large que haut) passe
- * à l'onglet voisin de la barre la plus proche du doigt : la plus basse de l'écran (les vues des Joueurs), sinon les
- * sous-onglets de la section (Boîte, Proprio, Coach…), sinon les sections. Au bout d'une barre, on passe à la section
+ * à l'onglet voisin de la barre la plus proche du doigt : les
+ * sous-onglets de la section, sinon les sections. Au bout d'une barre, on passe à la section
  * voisine. Le geste TOUCHE l'onglet comme un doigt l'aurait fait : chaque écran garde sa logique. Ce qui se balaie déjà en
  * largeur (un tableau, une barre d'onglets qui défile, la Faille du direct) garde son geste ; une couche posée par-dessus
  * ne balaie pas les sections.
  *
  * LE GESTE SE VOIT. Dès que le doigt part en largeur, le nom de l'onglet où il mène sort du bord sous lui
  * (`.glisse-indice`) et se remplit au seuil : on sait où l'on va avant de lâcher. Un coup vif compte même court (`VIF`).
- * Une carte soulevée (js/deposer.js, `carte-soulevee`) n'est pas un balayage.
  *
  * TIRER UNE COUCHE VERS LE BAS LA FERME, comme un téléphone ferme une feuille : depuis le haut de son contenu, elle suit
  * le doigt ; lâchée assez bas (ou d'un coup vif), elle fait le même retour d'un niveau qu'Échap et le bouton d'Android
@@ -34,11 +33,11 @@ function aSonGeste(el) {
 }
 /* Les couches qu'on tire pour fermer. */
 const COUCHE = '.couche:not(#direct, #ouverture)';
-/* L'onglet où mène un balayage : la barre la plus basse de l'écran du split, sinon la section voisine — jamais depuis une
+/* L'onglet où mène un balayage : la barre la plus basse de l'écran, sinon la section voisine — jamais depuis une
    couche posée par-dessus. */
 function destination(cible, sens) {
   if (cible.closest && cible.closest('.couche')) return null;
-  const barres = [...document.querySelectorAll('#split .sousnav')].filter(b => visible(b) && actif(ongletsDe(b)) >= 0);
+  const barres = [...document.querySelectorAll('main .sousnav')].filter(b => visible(b) && actif(ongletsDe(b)) >= 0);
   for (const b of barres.reverse()) {
     const liste = ongletsDe(b), i = actif(liste);
     if (liste[i + sens]) return liste[i + sens];
@@ -97,7 +96,6 @@ export function brancherGlisser() {
     if (geste && geste.couche && geste.mode === 'tire') relacherCouche(geste.couche, false);
     geste = null;
   };
-  document.addEventListener('carte-soulevee', finir);
   document.addEventListener('touchstart', ev => {
     finir();
     if (ev.touches.length !== 1) return;

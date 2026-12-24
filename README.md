@@ -18,9 +18,12 @@ puis `localhost:8000`. Les modules ES ne marchent pas en `file://`.
 
 ## Le jeu
 
-L'écran titre : continuer ta partie, en commencer une (ton club, tes déblocages), et tout ce qui reste d'une run à l'autre — les médailles 🏅 et ce qu'elles débloquent, ta collection, le palmarès, tes parties. Chaque partie se garde dans le navigateur, s'exporte en fichier et s'importe sur un autre appareil.
+- **La saison** : une année dont tu es le DG et le coach. Le printemps, le MSI, l'été, le Mondial, contre de vrais vestiaires de toutes les époques. Dix joueurs sous un plafond de 22 points, trois demandes du proprio par quart, un banc de cinq pièces qui comptent les badges de tes joueurs. Les gros matchs s'arrêtent quatre fois : tu vois ce que l'adversaire prépare et tu joues tes cartes en pleine partie.
+- **Le 18-0** : juste le repêchage. La roulette, ton cinq sous 15 points, le split d'un coup, les séries partie par partie.
+- **Sur la Faille** : un mode coach en temps réel. Tu touches la carte, un joueur ou un ordre ; tes cinq joueurs l'entendent, puis font ce qu'ils peuvent.
+- **L'exhibition** : deux vrais vestiaires, une partie en direct.
 
-Pendant le split, quatre sections, comme dans Cap 82-0 : le **Bureau** (la Boîte, où se règle une décision, hier soir et la une ; le Proprio et son mandat ; le Coach et son staff ; le Vestiaire, qui est en feu, les liens, l'entraînement), l'**Effectif** (ton cinq, le tableau de tes joueurs et leurs stats chez toi), le **Marché** (les agents libres, les packs de joueurs, le plan de jeu) et la **Ligue** (le classement, le calendrier, les meneurs, les séries).
+Chaque partie se garde dans le navigateur, s'exporte en fichier et s'importe sur un autre appareil.
 
 ## Le direct et la Faille
 
@@ -28,29 +31,19 @@ Chaque partie de ton cinq se regarde : la Faille dessinée, ses tours qui tomben
 
 ## Le méta et la collection
 
-Une run rapporte des médailles : par split joué, mandat rempli, ronde de séries gagnée, titre, run gagnée. Elles achètent des déblocages (des jetons de départ, une relance, un gardé, un agent libre, un pack offert, le premier coach, un mandat pardonné) et ton club (son nom, sa couleur) ; leur total à vie fait ton rang. Chaque joueur passé chez toi entre dans ta collection, une copie par run — deux font une Argent, trois une Or, cinq une Holo — avec ses galons. Au bilan d'un split, cinq trophées se décernent, chacun par une colonne, et tes records vont au panthéon. `node scripts/check_meta.mjs` le vérifie.
+Une année rapporte des médailles : par demande tenue, ronde de séries gagnée, titre, MSI, Mondial, et la caisse qui reste. Elles achètent le contrôle de ton club (un plafond plus haut, une relance, une carte de plus en main…), son nom et sa couleur ; leur total à vie fait ton rang. Chaque joueur passé chez toi entre dans ta collection, une copie par année, avec ses galons. Au bilan d'un split, cinq trophées se décernent, chacun par une colonne, et tes records vont au panthéon. `node scripts/check_meta.mjs` le vérifie.
 
 ## Le plafond
 
-Ton cinq tient sous 15 points ; un joueur coûte selon son niveau (Remplaçant 1, Régulier 2, Pilier 3, ★ Étoile 5, ★ Phénomène 7). `node scripts/check_plafond.mjs` vérifie que le coût ne dit rien de plus que le niveau et que le cinq se complète toujours.
-
-## La gestion
-
-Une run se joue sur plusieurs splits : le proprio fixe un mandat (les séries, puis la demie, la finale, le titre) ; rempli, tu gardes jusqu'à deux joueurs — un joueur qui a joué un Mondial plus récent y vieillit — et la roulette comble le reste. Les packs de joueurs donnent trois vrais joueurs, tirés par leur niveau ; tu en signes un. Entre deux journées, la boîte de réception, le marché des agents libres jusqu'à la date limite, ton banc. La partie est un journal d'actions, gardé dans le navigateur : rejoué, il redonne la même partie. `node scripts/check_gestion.mjs` joue des runs entières et les rejoue.
-
-Des autres jeux de gestion de LoL : les commanditaires et leurs objectifs (Teamfight Manager), les liens d'origine entre joueurs qui ont joué ensemble (LoL Esports Manager), l'entraînement d'un champion que les autres jouaient au même rôle.
-
-## La stratégie
-
-Au centre du split : ce que ton cinq priorise — les dragons, le Nashor, le héraut et les tours, pousser en solitaire, les combats à cinq, l'agression précoce, le tardif. Chaque stratégie demande des joueurs ; bien ajustée, elle rapporte, à contre-emploi, elle coûte. Les objectifs valent ce qu'ils valent dans les vraies parties (`check_feuilles`), et chaque stratégie se mesure en paires (`check_rogue`, MOTEUR.md §10).
+Au 18-0, ton cinq tient sous 15 points ; dans la saison, tes dix signés, sous 22 ; un joueur coûte selon son niveau (Remplaçant 1, Régulier 2, Pilier 3, ★ Étoile 5, ★ Phénomène 7). `node scripts/check_plafond.mjs` vérifie que le coût ne dit rien de plus que le niveau et que le cinq se complète toujours.
 
 ## Le moteur
 
 `js/sim.js` joue chaque partie par événements, un tour de 30 secondes à la fois, de 15 à 80 minutes, calibré sur les vraies parties des shards. `MOTEUR.md` en est la spécification ; `node scripts/check_feuilles.mjs` vérifie la feuille de match et rejoue chaque vraie partie contre ce qui s'est passé.
 
-## Le rogue
+## L'équilibre
 
-Avant chacune de tes séries, le repêchage des champions : trois bannissements de chaque côté, un champion par joueur dans son vrai bassin. Entre deux journées, la boutique : des packs de cartes de plan de jeu et un coach, payés en jetons gagnés par les résultats. Tout passe par les canaux du moteur et se mesure en paires : `node scripts/check_rogue.mjs` (MOTEUR.md §6 à §8).
+Tout ce qui change une partie passe par les canaux du moteur et se mesure en paires, la même partie avec et sans : les cartes et les pièces (`check_cartes`), les pouvoirs du coach, les liens et le repêchage (`check_pouvoirs`). `check_saison` joue des années entières et les rejoue ; `check_coach` juge Sur la Faille. `node scripts/tout.mjs` lance tout.
 
 ## L'interface
 

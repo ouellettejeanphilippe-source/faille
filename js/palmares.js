@@ -71,7 +71,7 @@ export function profilDEquipe(L, i) {
 export const dernieresParties = (L, i, n) => partiesDe(L, i).slice(-n).reverse().map(({ f, x, adv }) => ({ f, x, adv, gagne: f.gagnant === x }));
 
 /** Le KDA d'une ligne de stats : (éliminations + aides) ÷ morts (une mort au moins). */
-export const kda = l => (l.k + l.a) / Math.max(1, l.m);
+const kda = l => (l.k + l.a) / Math.max(1, l.m);
 /* Assez de parties pour un classement par moyenne : les deux tiers des parties de son équipe (sa saison et ses séries). */
 const assidus = lignes => {
   const max = new Map();

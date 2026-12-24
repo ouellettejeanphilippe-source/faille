@@ -189,7 +189,7 @@ main { margin: 0; padding: 0; }
   display: flex; flex-direction: column; min-height: 0;
   padding: 0 max(var(--esp-4), calc((100% - var(--large)) / 2));
 }
-#split { bottom: calc(var(--nav-h) + var(--safe-bas)); }
+#saison:not(.sans-nav) { bottom: calc(var(--nav-h) + var(--safe-bas)); }
 /* Le corps d'un écran : il prend ce qui reste, et défile en dedans plutôt que la page. */
 .ecran > * { flex-shrink: 0; }
 .ecran > .corps { flex: 1 1 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; padding-bottom: var(--esp-2); }
@@ -626,14 +626,10 @@ button:disabled { opacity: 0.45; cursor: default; }
   background: var(--panneau); border-radius: var(--r-2); box-shadow: var(--relief);
   font: 400 var(--t-3)/1.35 var(--corps); letter-spacing: 0; text-transform: none;
 }
-.coach.active { border-color: var(--or); background: color-mix(in srgb, var(--or) 12%, var(--fond-1)); }
 .jeu-ico { font-size: var(--t-5); flex: none; width: 32px; text-align: center; }
 .jeu-id { flex: 1; min-width: 0; display: grid; gap: 2px; }
 .jeu-id b { font: 800 var(--t-4)/1.1 var(--display); letter-spacing: 0.04em; text-transform: uppercase; }
 .jeu-id small { color: var(--encre-2); font-size: var(--t-1); }
-.jeu-id .pouvoir { color: var(--encre-3); }
-.jeu-id .pouvoir.ouvert { color: var(--bon); }
-.jeu-id .pouvoir b { font: inherit; font-weight: 700; letter-spacing: 0; text-transform: none; }
 .prix { flex: none; font: 800 var(--t-4)/1 var(--display); color: var(--or); }
 .repe-joueur { padding: var(--esp-2) 0; border-bottom: 1px solid var(--filet); display: grid; gap: var(--esp-2); }
 .repe-qui { display: flex; gap: var(--esp-2); align-items: baseline; min-width: 0; }
@@ -658,22 +654,15 @@ button:disabled { opacity: 0.45; cursor: default; }
 /* Les relances : le mot, et ce qui en reste en gros chiffre. */
 .compte { font: 800 var(--t-4)/1 var(--display); color: var(--or); }
 .avis {
-  position: fixed; left: 50%; bottom: calc(var(--esp-5) + var(--safe-bas)); z-index: 70; transform: translateX(-50%);
-  max-width: calc(100% - 2 * var(--esp-4)); margin: 0; padding: var(--esp-3) var(--esp-4);
+  position: fixed; left: 50%; top: var(--esp-2); z-index: 70; pointer-events: none; transform: translateX(-50%);
+  width: max-content; height: max-content; max-width: calc(100% - 2 * var(--esp-4)); margin: 0; padding: var(--esp-3) var(--esp-4);
   background: var(--fond-3); border: 1px solid var(--mauvais); border-radius: var(--r-2); box-shadow: var(--ombre);
   color: var(--encre); font-size: var(--t-2);
 }
 /* Le banc et ce qu'on en fait ; les agents libres et où ils jouent. */
-.case-gestes, .places { display: flex; gap: var(--esp-1); flex-wrap: wrap; }
 /* Les gestes du banc passent sous le joueur : son nom garde sa place. */
-.case:has(.case-gestes) { flex-wrap: wrap; }
-.case-gestes { flex: 1 1 100%; padding-left: calc(64px + 44px + 2 * var(--esp-3)); }
-.case-gestes button, .places button, .garder { min-height: 36px; padding: 0 var(--esp-2); font-size: var(--t-1); }
-.agent { flex-wrap: wrap; }
-.places { flex: 1 1 100%; padding-left: calc(44px + var(--esp-3)); }
 /* Le bilan : ceux qu'on garde s'allument. */
 .case.garde { border-color: var(--or); background: color-mix(in srgb, var(--or) 12%, var(--fond-1)); }
-.case.garde .garder { border-color: var(--or); color: var(--or); }
 /* Les liens d'origine : ceux de ton cinq s'allument. */
 .liens { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--esp-1); }
 .liens li { display: grid; gap: 2px; padding: var(--esp-2) var(--esp-3); border-left: 3px solid var(--filet); color: var(--encre-3); }
@@ -681,29 +670,15 @@ button:disabled { opacity: 0.45; cursor: default; }
 .liens b { font: 800 var(--t-3)/1.1 var(--display); letter-spacing: 0.04em; text-transform: uppercase; }
 .liens small { font-size: var(--t-1); color: var(--encre-2); }
 /* L'entraînement : le rôle, puis ses champions possibles. */
-.entr-roles { display: flex; gap: var(--esp-1); flex-wrap: wrap; margin-bottom: var(--esp-2); }
-.entr-roles button { flex: 1 1 0; min-width: 0; min-height: 36px; padding: 0 var(--esp-1); font-size: var(--t-1); }
-.entr-roles button.actif { border-color: var(--bon); color: var(--bon); }
 
 /* =====================================================================
    9. LA STRATÉGIE — le plan de match, au centre du split
    ===================================================================== */
-.plan-match, .strategie {
-  width: 100%; display: grid; justify-items: start; gap: var(--esp-1); padding: var(--esp-3) var(--esp-4); text-align: left;
-  background: var(--panneau); border: 1px solid var(--filet); border-left: 3px solid var(--club-vif); border-radius: var(--r-2); box-shadow: var(--relief);
-  font: 400 var(--t-2)/1.35 var(--corps); letter-spacing: 0; text-transform: none;
-}
-.plan-match { margin-bottom: var(--esp-2); }
-.plan-match b, .strategie b { font: 800 var(--t-5)/1.05 var(--display); letter-spacing: 0.04em; text-transform: uppercase; }
-.plan-match small, .strategie small { color: var(--encre-2); font-size: var(--t-2); }
-.strategie.active { border-color: var(--bon); background: color-mix(in srgb, var(--bon) 10%, var(--fond-1)); }
-.plan-tete { font: 700 var(--t-1)/1 var(--display); letter-spacing: 0.12em; text-transform: uppercase; color: var(--encre-3); }
-.strategie .fait { font-size: var(--t-1); }
 /* Les stratégies en bande, comme les cartes à choisir de Cap 82-0 : une en grand, les autres de côté. */
 .bande-cartes { display: grid; grid-auto-flow: column; grid-auto-columns: 84%; gap: var(--esp-2); overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; padding-bottom: var(--esp-1); }
 .bande-cartes::-webkit-scrollbar { display: none; }
 .bande-cartes > li { scroll-snap-align: center; }
-.bande-cartes .strategie, .bande-cartes .coach-choix { height: 100%; align-content: start; }
+.bande-cartes .coach-choix { height: 100%; align-content: start; }
 
 /* =====================================================================
    10. LA BARRE DU BAS — quatre portes au split : Bureau, Effectif, Marché, Ligue ; les sous-onglets ; hier soir, le calendrier
@@ -722,9 +697,8 @@ button:disabled { opacity: 0.45; cursor: default; }
 .navtab .ico { width: 22px; height: 22px; }
 .navtab-lbl { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .navtab.on { color: var(--noir); background: var(--encre); }
-@media (hover: hover) { .navtab:hover:not(.on) { box-shadow: none; color: var(--encre); } }
+@media (hover: hover) { .navtab:hover:not(.on) { box-shadow: none; color: var(--encre); } .navtab.on:hover, .soustab.on:hover { background: var(--encre); box-shadow: none; } }
 /* Le Bureau dit qu'une décision l'attend, d'où qu'on soit. */
-.navtab.a-traiter::after { content: ""; position: absolute; top: 8px; left: calc(50% + 10px); width: 8px; height: 8px; border-radius: 50%; background: var(--mauvais); }
 /* Les sous-onglets : l'ouvert est un bloc plein et clair, les autres sont creux. */
 .sousnav { display: flex; gap: var(--esp-1); margin: var(--esp-3) 0 0; overflow-x: auto; scrollbar-width: none; }
 .sousnav::-webkit-scrollbar { display: none; }
@@ -764,7 +738,6 @@ button:disabled { opacity: 0.45; cursor: default; }
 .cal-prochaine { background: var(--club-sourd); box-shadow: inset 3px 0 0 var(--club-vif); }
 /* Ton effectif : ses stats chez toi, sous son split. */
 .case[data-contrat] { cursor: pointer; }
-.qui .vieillit { color: var(--or); }
 .medailles-run { margin: var(--esp-4) 0; padding: var(--esp-3); border: 1px solid var(--or); border-radius: var(--r-2); color: var(--or); font: 800 var(--t-4)/1.3 var(--display); letter-spacing: 0.04em; text-transform: uppercase; }
 
 /* =====================================================================
@@ -937,7 +910,7 @@ button:disabled { opacity: 0.45; cursor: default; }
 .dt-kma { flex: none; font: 800 var(--t-1)/1 var(--display); font-variant-numeric: tabular-nums; color: var(--encre-2); }
 /* Le coach-personnage : sa tête et son niveau, la barre de son expérience, ses trois pouvoirs (ouverts en vert, ⭐ grandi d'un talent). */
 .coachs { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--esp-2); }
-.coach-choix, .coach-carte {
+.coach-choix {
   width: 100%; display: grid; justify-items: stretch; gap: var(--esp-1); padding: var(--esp-2) var(--esp-3); text-align: left;
   background: var(--panneau); border: 1px solid var(--filet); border-radius: var(--r-2); box-shadow: var(--relief);
   font: 400 var(--t-2)/1.35 var(--corps); letter-spacing: 0; text-transform: none;
@@ -945,11 +918,9 @@ button:disabled { opacity: 0.45; cursor: default; }
 .coach-choix.on { border-color: var(--bon); background: color-mix(in srgb, var(--bon) 10%, var(--fond-1)); }
 .coach-tete { display: flex; align-items: center; gap: var(--esp-2); }
 .coach-tete b { font: 800 var(--t-4)/1.1 var(--display); letter-spacing: 0.04em; text-transform: uppercase; }
-.coach-niveau { margin-left: auto; font: 800 var(--t-3)/1 var(--display); letter-spacing: 0.06em; text-transform: uppercase; color: var(--or); }
-.coach-piste { height: 6px; }
 /* Ces barres-là se remplissent de la gauche (la jauge du plafond, elle, dit ce qui reste, de la droite). */
-.coach-piste .rempli, .album-piste .rempli { margin-left: 0; }
-.coach-carte small, .coach-choix small { color: var(--encre-2); font-size: var(--t-1); }
+.album-piste .rempli { margin-left: 0; }
+.coach-choix small { color: var(--encre-2); font-size: var(--t-1); }
 .coach-pouvoirs { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
 .coach-pouvoirs li { display: grid; padding-left: var(--esp-2); border-left: 2px solid var(--filet); color: var(--encre-3); }
 .coach-pouvoirs li.ouvert { border-left-color: var(--bon); color: var(--encre); }
@@ -975,52 +946,13 @@ button:disabled { opacity: 0.45; cursor: default; }
 .ecusson-filet { fill: none; stroke: var(--noir); stroke-width: 1.4; opacity: 0.55; }
 .ecusson-code { font: 800 11px var(--display); fill: var(--noir); text-anchor: middle; letter-spacing: 0.04em; }
 /* La bande des chiffres : la fiche, le rang, les jetons, en grand. */
-.bande { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--esp-2); padding: var(--esp-3) 0; border-bottom: 1px solid var(--filet); }
-.bande > div { display: grid; gap: 2px; min-width: 0; }
-.bande > div + div { padding-left: var(--esp-2); border-left: 1px solid var(--filet); }
-.bande small { font: 700 var(--t-1)/1.1 var(--display); letter-spacing: 0.1em; text-transform: uppercase; color: var(--encre-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.bande b { font: 800 var(--t-6)/1 var(--display); font-variant-numeric: tabular-nums; color: var(--or); white-space: nowrap; }
 /* La partie de ce soir, ton plan, à faire. */
-.ce-soir-carte, .ligne-plan { width: 100%; display: flex; align-items: center; gap: var(--esp-3); padding: var(--esp-2) var(--esp-3); margin-top: var(--esp-3); text-align: left; background: var(--panneau); border-radius: var(--r-2); box-shadow: var(--relief); font: 400 var(--t-2)/1.35 var(--corps); letter-spacing: 0; text-transform: none; }
-.ce-soir-carte .prix { font-size: var(--t-2); color: var(--or); }
-.ligne-plan { margin-top: var(--esp-2); min-height: 44px; }
-.ligne-plan small { font: 700 var(--t-1)/1 var(--display); letter-spacing: 0.12em; text-transform: uppercase; color: var(--encre-3); }
-.ligne-plan b { flex: 1; font: 800 var(--t-3)/1.1 var(--display); letter-spacing: 0.04em; text-transform: uppercase; }
 /* La une : la voix, son mot, le fait. */
-.une { margin-top: var(--esp-3); padding: var(--esp-2) var(--esp-3); border-left: 3px solid var(--or); background: color-mix(in srgb, var(--or) 7%, var(--fond-1)); border-radius: var(--r-1); display: grid; gap: 2px; }
-.une small:first-child { font: 700 var(--t-1)/1 var(--display); letter-spacing: 0.12em; text-transform: uppercase; color: var(--or); }
-.une b { font: 800 var(--t-4)/1.1 var(--display); letter-spacing: 0.04em; text-transform: uppercase; }
-.une p { margin: 0; font-size: var(--t-2); color: var(--encre-2); }
-.une small:last-child { font-size: var(--t-1); color: var(--encre-3); }
 /* Les nouvelles du vestiaire, et autour de la ligue. */
-.nouvelles, .autour, .objectifs, .route { list-style: none; margin: 0; padding: 0; }
-.nouvelles { display: grid; gap: var(--esp-1); }
-.nouvelles li { display: grid; padding: var(--esp-2) var(--esp-3); border-radius: var(--r-1); background: var(--fond-1); border-left: 3px solid var(--filet); }
-.nouvelles li.feu { border-left-color: var(--bon); }
-.nouvelles li.panne { border-left-color: var(--mauvais); }
-.nouvelles b { font: 800 var(--t-3)/1.2 var(--display); letter-spacing: 0.04em; text-transform: uppercase; }
-.nouvelles small { font-size: var(--t-1); color: var(--encre-2); }
+.autour { list-style: none; margin: 0; padding: 0; }
 .autour li { padding: var(--esp-1) 0; border-bottom: 1px solid var(--filet); font-size: var(--t-2); color: var(--encre-2); }
 /* Le proprio : le mandat, sa jauge, ses objectifs. */
-.mandat-carte { display: grid; gap: var(--esp-1); margin-top: var(--esp-3); padding: var(--esp-3); background: var(--panneau); border: 1px solid var(--filet); border-left: 3px solid var(--or); border-radius: var(--r-2); box-shadow: var(--relief); }
-.mandat-carte small { font: 700 var(--t-1)/1.2 var(--display); letter-spacing: 0.1em; text-transform: uppercase; color: var(--encre-3); }
-.mandat-carte b { font: 800 var(--t-5)/1.05 var(--display); letter-spacing: 0.04em; text-transform: uppercase; }
-.mandat-carte p { margin: 0; font-size: var(--t-2); color: var(--encre-2); }
-.mandat-piste .rempli { margin-left: 0; background: var(--or); }
-.objectifs { display: grid; gap: var(--esp-1); }
-.objectif { display: grid; padding: var(--esp-1) var(--esp-3); border-left: 3px solid var(--filet); }
-.objectif b { font: 800 var(--t-2)/1.2 var(--display); letter-spacing: 0.06em; text-transform: uppercase; }
-.objectif small { font-size: var(--t-1); color: var(--encre-2); }
-.objectif.encours { border-left-color: var(--or); }
-.objectif.atteint { border-left-color: var(--bon); }
-.objectif.rate { border-left-color: var(--mauvais); opacity: 0.75; }
-.objectif.avenir { opacity: 0.55; }
 /* La route : les prochaines journées en puces. */
-.route { display: flex; gap: var(--esp-1); overflow-x: auto; scrollbar-width: none; padding-bottom: var(--esp-1); }
-.route li { flex: none; display: grid; gap: 2px; min-width: 84px; padding: var(--esp-2); background: var(--fond-1); border: 1px solid var(--filet); border-radius: var(--r-1); }
-.route li.ce-soir { border-color: var(--club-vif); }
-.route b { font: 800 var(--t-1)/1.15 var(--display); letter-spacing: 0.04em; text-transform: uppercase; max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.route small { font: 700 var(--t-1)/1 var(--display); letter-spacing: 0.06em; text-transform: uppercase; color: var(--encre-3); }
 /* Ce soir : l'affiche, la forme, les barres face à face. */
 .affiche { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: var(--esp-2); padding: var(--esp-3) 0; border-bottom: 1px solid var(--filet); }
 .affiche-equipe { display: grid; gap: 2px; min-width: 0; }
@@ -1029,10 +961,6 @@ button:disabled { opacity: 0.45; cursor: default; }
 .affiche-equipe.aff-toi b { color: var(--club-vif); }
 .affiche-equipe small { font-size: var(--t-1); color: var(--encre-3); }
 .affiche-contre { font: 800 var(--t-4)/1 var(--display); color: var(--encre-3); text-transform: uppercase; }
-.forme { display: flex; gap: 2px; }
-.forme i { width: 18px; height: 18px; display: grid; place-items: center; border-radius: 3px; font: 800 var(--t-1)/1 var(--display); font-style: normal; color: var(--noir); }
-.forme i.bon { background: var(--bon); }
-.forme i.mauvais { background: var(--mauvais); }
 .faces { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--esp-2); }
 .faf { display: grid; grid-template-columns: 44px 1fr 44px; grid-template-rows: auto auto; align-items: center; column-gap: var(--esp-2); }
 .faf small { grid-column: 1 / -1; grid-row: 1; text-align: center; font: 700 var(--t-1)/1 var(--display); letter-spacing: 0.08em; text-transform: uppercase; color: var(--encre-3); }
@@ -1057,20 +985,6 @@ button:disabled { opacity: 0.45; cursor: default; }
 .score-k { font: 800 var(--t-6)/1 var(--display); font-variant-numeric: tabular-nums; }
 .score-camp small { font-size: var(--t-1); color: var(--encre-3); }
 /* Les joueurs en tableau : un en-tête trie. */
-.vues { margin-top: var(--esp-3); }
-.tableau-joueurs { margin-top: var(--esp-2); }
-.tableau-joueurs table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: var(--t-2); }
-.tableau-joueurs th { padding: 0; text-align: right; }
-.tableau-joueurs th:first-child { width: 42%; text-align: left; font: 700 var(--t-1)/1 var(--display); letter-spacing: 0.1em; text-transform: uppercase; color: var(--encre-3); }
-.tri { width: 100%; min-height: 36px; padding: 0 2px; justify-content: flex-end; border: 0; background: none; color: var(--encre-3); font-size: var(--t-1); }
-.tri.on { color: var(--or); }
-.tableau-joueurs td { padding: var(--esp-2) 2px; border-top: 1px solid var(--filet); text-align: right; font: 800 var(--t-2)/1 var(--display); font-variant-numeric: tabular-nums; }
-.tableau-joueurs tr[data-contrat] { cursor: pointer; }
-.tableau-joueurs td.tj-qui { display: flex; align-items: center; gap: var(--esp-2); text-align: left; min-width: 0; }
-.tj-qui .vignette { width: 32px; height: 32px; }
-.tj-qui span { display: grid; min-width: 0; }
-.tj-qui b { font: 800 var(--t-2)/1.15 var(--display); letter-spacing: 0.03em; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.tj-qui small { font: 400 var(--t-1)/1.2 var(--corps); color: var(--encre-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* =====================================================================
    15. L'OUVERTURE D'UN PACK (js/ouverture.js) — le paquet qui flotte, la déchirure, la pile qu'on balaie,
@@ -1194,71 +1108,181 @@ button:disabled { opacity: 0.45; cursor: default; }
 @media (prefers-reduced-motion: reduce) { .ouv-carte { transition: none; } }
 
 /* Le paquet en tuile, à la boutique : le pack lui-même, son prix et ses chances dessous. */
-.paquets { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--esp-2); }
-.tuile-pack { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: stretch; gap: var(--esp-1); padding: var(--esp-2) var(--esp-2) var(--esp-1); background: var(--panneau); border-radius: var(--r-2); text-transform: none; letter-spacing: 0; font: 400 var(--t-1)/1.25 var(--corps); }
-.tuile-pack .tuile-paquet { display: block; aspect-ratio: 5 / 8; transition: transform var(--t-lent) var(--e-ressort); }
-.tuile-pack:hover:not(:disabled) .tuile-paquet { transform: translateY(-4px) rotate(-2deg); }
-.tuile-pack .prix { align-self: center; font-size: var(--t-4); }
-.tuile-pack small { color: var(--encre-2); text-align: center; }
-.tuile-pack:disabled .tuile-paquet { filter: grayscale(0.8) brightness(0.6); }
 
 /* =====================================================================
    16. LA FEUILLE D'UN CHOIX (#choix) — la Boîte n'a que ses lignes ; une ligne ouvre son choix en plein écran :
        la voix, le fait, ses réponses en tuiles à coins vifs, « Plus tard »
    ===================================================================== */
 .feuille { display: flex; flex-direction: column; overflow: hidden; }
-.feuille-tete { flex: none; display: flex; align-items: center; gap: var(--esp-3); padding: var(--esp-3) 0; border-bottom: 1px solid var(--filet); box-shadow: inset 0 3px 0 var(--or); margin: 0 calc(-1 * var(--esp-4)); padding-left: var(--esp-4); padding-right: var(--esp-4); }
-.feuille-ico { flex: none; width: 40px; height: 40px; display: grid; place-items: center; border-radius: var(--r-1); background: var(--fond-3); font-size: 22px; }
-.feuille-id { flex: 1; min-width: 0; display: grid; gap: 2px; }
-.feuille-id small { font: 700 var(--t-1)/1 var(--display); letter-spacing: 0.14em; text-transform: uppercase; color: var(--or); }
-.feuille-id b { font: 800 var(--t-5)/1.05 var(--display); letter-spacing: 0.03em; text-transform: uppercase; }
-.feuille-fermer { flex: none; width: 44px; padding: 0; font-size: var(--t-4); }
 .feuille > .corps { flex: 1 1 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-top: var(--esp-3); }
 .feuille > .actionbar { flex: none; }
-.feuille-voix { margin: 0 0 var(--esp-3); padding: var(--esp-2) var(--esp-3); border-left: 3px solid var(--or); background: color-mix(in srgb, var(--or) 6%, transparent); font-size: var(--t-3); line-height: 1.45; }
-.options { display: grid; gap: var(--esp-2); }
-.option { width: 100%; display: grid; justify-items: start; gap: var(--esp-1); min-height: 64px; padding: var(--esp-3) var(--esp-4); text-align: left; border-radius: var(--r-0); border-left: 4px solid var(--club-vif); background: linear-gradient(100deg, color-mix(in srgb, var(--club-vif) 10%, var(--fond-2)), var(--fond-1)); box-shadow: var(--relief); letter-spacing: 0; text-transform: none; font: 400 var(--t-2)/1.35 var(--corps); }
-.option b { font: 800 var(--t-4)/1.1 var(--display); letter-spacing: 0.04em; text-transform: uppercase; }
-.option small { color: var(--encre-2); font-size: var(--t-2); }
-.option:hover:not(:disabled) { border-left-color: var(--or); }
-.option:active:not(:disabled) { transform: scale(0.98); }
-.option.aucun { border-left-color: var(--filet); background: var(--fond-1); }
 /* À faire, dans la Boîte : une ligne par choix — la voix, le sujet, son état. */
-.afaire { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--esp-1); }
-.afaire-ligne { width: 100%; display: flex; align-items: center; gap: var(--esp-3); min-height: 56px; padding: var(--esp-2) var(--esp-3); text-align: left; border-radius: var(--r-0); border-left: 3px solid var(--or); background: color-mix(in srgb, var(--or) 7%, var(--fond-1)); letter-spacing: 0; text-transform: none; font: 400 var(--t-2)/1.3 var(--corps); }
-.afaire-ico { flex: none; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 50%; background: var(--fond-3); font-size: 18px; }
-.afaire-id { flex: 1; min-width: 0; display: grid; gap: 2px; }
-.afaire-id small { font: 700 var(--t-1)/1 var(--display); letter-spacing: 0.12em; text-transform: uppercase; color: var(--encre-3); }
-.afaire-id b { font: 800 var(--t-3)/1.15 var(--display); letter-spacing: 0.03em; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.afaire-etat { flex: none; font: 800 var(--t-1)/1 var(--display); letter-spacing: 0.1em; text-transform: uppercase; color: var(--or); }
 
 /* =====================================================================
-   17. LES CARTES EN RANGÉES — ton cinq en cartons de front (Cap 82-0 : *une ligne de trois cartes, même
-       sur mobile*)
+   17. LES CARTES EN RANGÉES
    ===================================================================== */
-/* Ton cinq en cartons : trois de front, puis deux et le banc ; le rôle au-dessus, ses stats chez toi dessous. */
-.cinq-cartes { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--esp-2) var(--esp-2); --carte-l: min(30vw, calc((100dvh - 430px) * 5 / 14), 150px); justify-content: center; grid-template-columns: repeat(3, var(--carte-l)); }
-.cinq-case { display: grid; gap: 2px; min-width: 0; cursor: pointer; -webkit-touch-callout: none; }
-.cinq-case .fiche { margin: 0; max-width: none; }
-.cinq-case .fiche-plaque, .cinq-case .carton-verso { display: none; }
-.cinq-case > small { font: 700 var(--t-1)/1.2 var(--display); letter-spacing: 0.04em; color: var(--encre-2); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
-.cinq-case.vide { display: grid; place-items: center; aspect-ratio: 5 / 7; border: 1px dashed var(--filet); border-radius: var(--r-2); color: var(--encre-3); font: 800 var(--t-1)/1 var(--display); letter-spacing: 0.1em; text-transform: uppercase; cursor: default; }
-.cinq-gestes { grid-column: 1 / -1; display: flex; gap: var(--esp-1); }
-.cinq-gestes button { flex: 1 1 0; min-height: 40px; font-size: var(--t-1); }
-/* Le glisser-déposer (js/deposer.js) : la case d'où part la carte s'efface ; celle dessous s'allume, en or si elle la prend
-   (le titulaire de son rôle, ou le banc), en rouge sinon. Le fantôme, une copie de la case, suit le doigt par-dessus tout. */
-/* À la souris, la main dit qu'une carte se prend, quand il y a un banc (un clic l'ouvre toujours). */
-.cinq-cartes:has([data-banc]) .cinq-case[data-contrat] { cursor: grab; }
-.cinq-case.glisse { opacity: 0.35; }
-.cinq-case:is(.survol, .refus) .fiche { outline: 2px solid var(--or); outline-offset: 2px; }
-.cinq-case.survol .fiche { translate: 0 -4px; }
-.cinq-case.refus .fiche { outline-color: var(--mauvais); opacity: 0.6; }
-body > .fantome { position: fixed; z-index: 1000; margin: 0; list-style: none; pointer-events: none; transform: rotate(-3deg) scale(1.05); opacity: 0.92; }
 .une-note { margin: var(--esp-2) 0 0; padding: var(--esp-2) var(--esp-3); border-left: 3px solid var(--or); background: color-mix(in srgb, var(--or) 7%, var(--fond-1)); font-size: var(--t-2); }
 /* Les lotos du départ : leurs cartes de front, qu'on balaie ; « Prendre » sous chacune. */
-.loto { --loto-l: min(44vw, 200px, calc((100dvh - 540px) * 5 / 7)); grid-auto-columns: var(--loto-l); justify-content: center; }
+.loto { --loto-l: min(44vw, 200px, calc((100dvh - 540px) * 5 / 7)); grid-auto-columns: var(--loto-l); justify-content: safe center; }
 .loto-carte { display: grid; gap: var(--esp-1); align-content: start; }
 .loto-carte .fiche { margin: 0; max-width: none; }
 .loto-carte :is(.fiche-plaque, .carton-verso) { display: none; }
 .loto-carte .signer { width: 100%; min-width: 0; }
-.loto-carte .vieillit { font-size: var(--t-1); color: var(--or); }
+
+/* =====================================================================
+   18. LA SAISON (js/saison-vues.js) — une scène à la fois : un choix en tuiles,
+   la partie de ce soir et son quart, l'arrêt d'un match et ta main de cartes
+   ===================================================================== */
+.tete-saison { grid-auto-flow: column; gap: var(--esp-3); font: 800 var(--t-4)/1 var(--display); font-variant-numeric: tabular-nums; }
+.sa-titre { margin: var(--esp-4) 0 var(--esp-1); font-size: var(--t-6); line-height: 1; letter-spacing: 0.02em; text-wrap: balance; }
+.sa-plafond { margin: var(--esp-2) 0; font: 700 var(--t-3)/1.3 var(--display); letter-spacing: 0.04em; color: var(--encre-2); }
+.sa-plafond b { color: var(--encre); font-variant-numeric: tabular-nums; }
+.pips { display: inline-flex; gap: 3px; }
+.pips i { width: 7px; height: 7px; border-radius: 50%; background: var(--fond-3); box-shadow: inset 0 0 0 1px var(--filet); }
+.pips i.on { background: var(--club-vif); box-shadow: none; }
+.frais.vide .pips i.on { background: var(--mauvais); }
+.ed-marque { color: var(--ed-or); letter-spacing: 0.05em; }
+
+/* ---- Une tuile : l'icône, ce que c'est, où ça en est ---- */
+.tuiles { list-style: none; margin: var(--esp-2) 0; padding: 0; display: grid; gap: var(--esp-2); }
+.tuile {
+  width: 100%; min-height: 64px; display: grid; grid-template-columns: 40px 1fr auto; align-items: center; justify-content: stretch; gap: var(--esp-3); padding: var(--esp-3);
+  background: var(--panneau); border: 1px solid var(--filet); border-radius: var(--r-2); text-align: left; text-transform: none; letter-spacing: 0; white-space: normal;
+}
+.tuile.fixe { box-shadow: none; background: var(--fond-1); }
+.tuile-ico { font-size: 28px; line-height: 1; text-align: center; }
+.tuile-id { display: grid; gap: 2px; min-width: 0; }
+.tuile b { font: 800 var(--t-4)/1.1 var(--display); letter-spacing: 0.02em; }
+.tuile small { font: 400 var(--t-2)/1.35 var(--corps); color: var(--encre-2); }
+.tuile .tuile-badges { color: var(--club-vif); }
+.marches { display: grid; justify-items: end; gap: 4px; max-width: 96px; text-align: right; }
+.tuile .marches small { font-size: var(--t-1); }
+.tuile.reponse { grid-template-columns: 1fr; gap: 2px; }
+
+/* ---- Une carte de match : son coût en coin, ce qu'elle fait, qui la porte ---- */
+.mcartes { list-style: none; margin: var(--esp-2) 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(158px, 1fr)); gap: var(--esp-2); }
+.mcartes > li:not(.mcarte) { display: grid; }
+.mcarte {
+  position: relative; display: grid; grid-template-columns: auto 1fr; align-content: start; align-items: center; justify-content: stretch; gap: 3px var(--esp-2); min-height: 112px; padding: var(--esp-3);
+  background: linear-gradient(170deg, var(--fond-3), var(--fond-1) 60%); border: 1px solid var(--filet); border-radius: var(--r-2); text-align: left; text-transform: none; letter-spacing: 0; white-space: normal;
+}
+.mcarte:has(.porte) { border-color: var(--or); }
+.mcarte b { padding-right: 20px; font: 800 var(--t-3)/1.1 var(--display); }
+.mcarte small { grid-column: 1 / -1; font: 400 var(--t-1)/1.3 var(--corps); color: var(--encre-2); }
+.mc-cout { position: absolute; top: 8px; right: 10px; font: 800 var(--t-4)/1 var(--display); color: var(--club-vif); }
+.mc-ico { font-size: 22px; line-height: 1; }
+.mcarte .porte, .mcarte .mc-contre { color: var(--or); }
+.mcarte .mc-refus { color: var(--mauvais); }
+.main { padding-bottom: var(--esp-3); }
+
+/* ---- Le repêchage et les échanges ---- */
+.courte { list-style: none; margin: 0; padding: 0; display: grid; gap: 1px; }
+.courte li { display: grid; grid-template-columns: 56px 1fr 1fr; gap: var(--esp-2); padding: 6px 0; border-bottom: 1px solid var(--filet); font: 700 var(--t-3)/1.2 var(--display); }
+.courte small, .courte .vide { color: var(--encre-3); }
+.courte span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.courte b { color: var(--club-vif); }
+.loto-carte > b { font: 800 var(--t-4)/1.1 var(--display); }
+.loto-carte > small { font-size: var(--t-1); color: var(--encre-2); }
+.offre-badges { min-height: 44px; display: grid; align-content: start; gap: 2px; }
+.loto-carte > .offre-mot { min-height: 1.4em; color: var(--or); }
+#sa-vue .bandeau { margin-inline: 0; }
+.montes { list-style: none; margin: var(--esp-2) 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--esp-2); }
+.montes button { text-transform: none; letter-spacing: 0.02em; }
+.montes small { font: 400 var(--t-1)/1 var(--corps); color: var(--encre-3); }
+
+/* ---- Les demandes du proprio ---- */
+.demandes { list-style: none; margin: var(--esp-2) 0; padding: 0; }
+.demande { display: grid; grid-template-columns: 20px 1fr auto; align-items: baseline; gap: var(--esp-2); padding: 7px 0; border-bottom: 1px solid var(--filet); font-size: var(--t-3); line-height: 1.3; }
+.demande i { font-style: normal; font-weight: 700; color: var(--encre-3); text-align: center; }
+.demande b { font: 800 var(--t-4)/1 var(--display); font-variant-numeric: tabular-nums; }
+.demande.tenue i, .demande.tenue b { color: var(--bon); }
+.demande.ratee { color: var(--encre-3); }
+.demande.ratee i { color: var(--mauvais); }
+
+/* ---- Ce soir ---- */
+.hier-ligne { display: flex; align-items: center; gap: var(--esp-2); padding: var(--esp-2) 0; border-bottom: 1px solid var(--filet); }
+.hier-ligne > span { flex: 1; min-width: 0; font-size: var(--t-2); line-height: 1.35; color: var(--encre-2); }
+.hier-ligne small { display: block; font-size: var(--t-1); }
+.hier-ligne.bon b { color: var(--bon); }
+.hier-ligne.mauvais b { color: var(--mauvais); }
+.causes { padding: var(--esp-2) 0; border-bottom: 1px solid var(--filet); font-size: var(--t-2); line-height: 1.35; color: var(--encre-2); }
+.causes p, .causes ul { margin: 0; padding: 0; list-style: none; }
+.causes b { color: var(--encre); }
+.affiche.grosse { margin-top: var(--esp-2); padding: var(--esp-4) var(--esp-3); border: 1px solid var(--or); border-radius: var(--r-2); background: linear-gradient(100deg, var(--club-sourd), transparent 45%, color-mix(in srgb, var(--mauvais) 16%, transparent)); }
+.affiche.grosse .affiche-contre { font-size: var(--t-6); }
+.affiche-mot { margin: var(--esp-2) 0; text-align: center; font-size: var(--t-2); color: var(--encre-2); }
+.enjeu { width: 100%; display: grid; gap: 4px; padding: var(--esp-3); border-color: var(--or); text-transform: none; letter-spacing: 0; white-space: normal; }
+.enjeu b { font-size: var(--t-4); }
+.enjeu small { font: 400 var(--t-1)/1.35 var(--corps); color: var(--encre-2); }
+.enjeu.on { background: color-mix(in srgb, var(--or) 22%, var(--fond-1)); }
+.quart { list-style: none; margin: var(--esp-2) 0; padding: 0; display: grid; grid-template-columns: repeat(9, 1fr); gap: 4px; }
+.soir { width: 100%; min-height: 64px; display: grid; justify-items: center; align-content: center; gap: 5px; padding: 0; letter-spacing: 0; border-radius: var(--r-1); }
+.soir:disabled { opacity: 1; }
+.soir small, .soir i { font: 700 var(--t-1)/1 var(--display); color: var(--encre-3); }
+.soir b { font: 800 var(--t-2)/1 var(--display); }
+.soir.ici { border-color: var(--encre); background: var(--fond-3); }
+.soir.gagne i { color: var(--bon); }
+.soir.perdu i { color: var(--mauvais); }
+.soir:is(.gagne, .perdu) { background: none; }
+@media (max-width: 679.98px) { .quart { grid-template-columns: repeat(5, 1fr); } .soir { min-height: 56px; } }
+.cinq-soir { list-style: none; margin: var(--esp-2) 0; padding: 0; }
+.cinq-soir button { width: 100%; min-height: 56px; justify-content: flex-start; gap: var(--esp-3); padding: var(--esp-1) 0; border: 0; border-bottom: 1px solid var(--filet); border-radius: 0; background: none; text-align: left; text-transform: none; letter-spacing: 0; }
+.cinq-soir button:disabled { opacity: 1; }
+.releve { flex: none; width: 96px; display: grid; gap: 3px; font: 700 var(--t-2)/1.1 var(--display); color: var(--encre-2); overflow: hidden; text-overflow: ellipsis; }
+.releve small { font: 400 var(--t-1)/1 var(--corps); color: var(--encre-3); }
+
+/* ---- L'arrêt d'un match ---- */
+.match-ou { margin: 0 0 var(--esp-2); font-size: var(--t-3); color: var(--encre-2); }
+.match-ou b { font: 800 var(--t-5)/1 var(--display); color: var(--encre); }
+.match-carte .tf-carte { display: block; width: min(100%, 240px); margin: 0 auto; }
+.intention { display: grid; grid-template-columns: 40px 1fr; align-items: center; gap: 2px var(--esp-2); margin: var(--esp-2) 0; padding: var(--esp-3); border-left: 4px solid var(--mauvais); background: color-mix(in srgb, var(--mauvais) 12%, transparent); }
+.intention span { grid-row: 1 / 3; font-size: 28px; }
+.intention b { font: 800 var(--t-4)/1.1 var(--display); }
+.intention small { font-size: var(--t-1); color: var(--encre-2); }
+.intention.contree { border-left-color: var(--bon); background: color-mix(in srgb, var(--bon) 12%, transparent); }
+.jouees { margin: var(--esp-2) 0; font-size: var(--t-2); color: var(--encre-2); }
+.appels-tete { display: flex; justify-content: space-between; align-items: center; }
+.appels { display: inline-flex; align-items: center; gap: var(--esp-2); color: var(--encre); text-transform: none; letter-spacing: 0.02em; }
+
+/* ---- Une histoire, une annonce ---- */
+.histoire header { display: flex; align-items: center; gap: var(--esp-3); padding-top: var(--esp-4); }
+.histoire-ico { font-size: 40px; line-height: 1; }
+.histoire header small { font: 700 var(--t-2)/1 var(--display); color: var(--encre-3); }
+.histoire .sa-titre { margin-top: 2px; }
+.histoire p { max-width: 60ch; margin: var(--esp-4) 0; font-size: var(--t-4); line-height: 1.5; }
+.annonce { padding: var(--esp-5) 0 var(--esp-3); text-align: center; }
+.annonce > span { font-size: 56px; line-height: 1; }
+.annonce p { max-width: 52ch; margin: var(--esp-2) auto; color: var(--encre-2); }
+button.mcarte:disabled { opacity: 0.68; }
+
+/* =====================================================================
+   19. SUR LA FAILLE (js/coach-jeu.js) — la carte qui se touche, ton cinq, ta voix ; tout tient dans un écran
+   ===================================================================== */
+.fa-tete { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: var(--esp-2); padding: var(--esp-2) 0; }
+.fa-camp { display: grid; gap: 3px; min-width: 0; color: var(--camp-bleu); }
+.fa-camp.eux { text-align: right; color: var(--camp-rouge); }
+.fa-camp b { font: 800 var(--t-3)/1 var(--display); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fa-camp i { font: 400 var(--t-1)/1 var(--corps); color: var(--encre-2); }
+.fa-centre { display: grid; gap: 3px; justify-items: center; }
+.fa-centre b { font: 800 var(--t-6)/1 var(--display); font-variant-numeric: tabular-nums; }
+.fa-centre small { font-size: var(--t-1); color: var(--encre-2); font-variant-numeric: tabular-nums; }
+#fa-carte { display: block; width: min(100%, calc(100dvh - 420px)); min-width: 280px; aspect-ratio: 1; margin: 0 auto; border-radius: var(--r-2); touch-action: none; cursor: crosshair; }
+.fa-fil { min-height: 22px; margin: var(--esp-2) 0; font-size: var(--t-3); line-height: 1.4; text-align: center; color: var(--encre-2); }
+.fa-fil.camp-0 { color: var(--camp-bleu); }
+.fa-fil.camp-1 { color: var(--camp-rouge); }
+.fa-voix { display: flex; justify-content: space-between; align-items: center; font-size: var(--t-2); color: var(--encre-2); }
+.fa-voix b { color: var(--encre); }
+.fa-voix .pips { align-items: center; }
+.fa-cinq { display: grid; grid-template-columns: repeat(5, 1fr); gap: var(--esp-1); margin: var(--esp-2) 0; }
+.fa-joueur { position: relative; min-width: 0; min-height: 84px; display: grid; justify-items: center; align-content: center; gap: 4px; padding: 4px; letter-spacing: 0; text-transform: none; }
+.fa-joueur img { width: 32px; height: 32px; border-radius: 50%; }
+.fa-joueur b { max-width: 100%; font: 800 var(--t-1)/1 var(--display); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fa-joueur small { font: 400 var(--t-1)/1 var(--corps); color: var(--encre-2); white-space: nowrap; }
+.fa-joueur em { position: absolute; top: 3px; right: 5px; font-style: normal; font-size: var(--t-2); }
+.fa-joueur.on { border-color: var(--encre); background: var(--fond-3); }
+.fa-joueur.mort img { filter: grayscale(1); opacity: 0.4; }
+.fa-vie { width: 100%; height: 4px; background: var(--fond-3); }
+.fa-vie i { display: block; height: 100%; background: var(--bon); }
+.fa-ordres { display: flex; gap: var(--esp-1); margin-top: var(--esp-1); }
+.fa-ordres button { flex: 1; padding: 0 var(--esp-1); letter-spacing: 0.02em; }
+@media (min-width: 680px) { #coach { width: min(100%, 720px); margin-inline: auto; } }

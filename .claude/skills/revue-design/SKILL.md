@@ -1,7 +1,7 @@
 ---
 name: revue-design
 description: "Juge un devis de Faille (une tranche de parité, un écran, un système, une histoire) avant qu'on le code : complet, cohérent avec les règles fermes et avec son jumeau de Cap 82-0, faisable, et prouvable. Fait relire par les agents du terrain en adversaires, rend un verdict. Ne change rien sans accord."
-argument-hint: "<chemin du devis, ou le sujet : ecrans | adjoints | histoires | serie-cle | boutique | run>"
+argument-hint: "<chemin du devis, ou le sujet : ecrans | banc | histoires | serie-cle | marche | run>"
 user-invocable: true
 ---
 
@@ -17,7 +17,7 @@ Un devis complet a ses huit parties (le gabarit les nomme) : **ce que JP a dit**
 
 ## 2. Les critères se prouvent
 
-Chaque critère est vérifiable par un script nommé, existant ou à écrire : « sous 1,5 victoire seul — `check_rogue` », « la Boîte tient en un écran à 390 × 844 — smoke », « poster un adjoint : deux touchers ». « Plus le fun », « bien balancé », « plus clair » sont refusés tels quels : un chiffre et une mesure, ou « à juger par JP à l'essai ».
+Chaque critère est vérifiable par un script nommé, existant ou à écrire : « sous 1,5 victoire seul — `check_pouvoirs` », « Ce soir tient en un écran à 390 × 844 — smoke », « poster un adjoint : deux touchers ». « Plus le fun », « bien balancé », « plus clair » sont refusés tels quels : un chiffre et une mesure, ou « à juger par JP à l'essai ».
 
 ## 3. Les règles fermes et les décisions
 
@@ -31,7 +31,7 @@ Selon le terrain, fais relire en parallèle (l'outil Agent, un message, plusieur
 |---|---|
 | un écran, un parcours, une mise en scène | `faille-ux`, `faille-design` |
 | une histoire, une voix, une scène | `faille-recit`, `faille-equilibre` |
-| un adjoint, un pouvoir, une carte, une stratégie, la série clé | `faille-equilibre`, `faille-design` |
+| une pièce, un pouvoir, une carte, un gros match | `faille-equilibre`, `faille-design` |
 | les jetons, les packs, les médailles | `faille-economie`, `faille-design` |
 | la courbe d'une run | `faille-design`, `faille-economie`, `faille-equilibre` |
 

@@ -12,62 +12,55 @@
  * deux fois la note pareil : un rechargement, une partie importée deux fois
  * ne paient jamais deux fois.
  *
- * LE MOTEUR N'EN SAIT RIEN. Les déblocages se posent au départ d'une run
- * (js/partie.js les garde dans sa sauvegarde, avec ton club) et passent par
- * les règles qui existent : des jetons de départ, une case du classeur, un
- * agent libre, un pack offert, un mandat pardonné, de meilleurs bouche-trous.
- * Aucune cote, aucun canal.
+ * Les déblocages se posent au départ d'une année (js/saison.js les garde dans
+ * sa sauvegarde, avec ton club) et passent par des règles qui existent : le
+ * plafond, les relances, les affiches, les offres.
  *
  * Pur, sans DOM ni stockage : js/sauvegardes.js lit et écrit, l'écran montre.
  */
 
-/* Ce que vaut un split joué, en médailles. */
-export const MEDAILLES = { split: 1, mandat: 2, ronde: 1, titre: 3, run: 5 };
+/* Ce qu'une année rapporte, en médailles : une demande tenue, une série gagnée, un titre de split, le MSI, le Mondial ; et la caisse de la fin, dix jetons la médaille. */
+export const MEDAILLES = { demande: 1, ronde: 1, titre: 4, msi: 5, mondial: 15, jetons: 10 };
+/* Ce que valait un split du Rogue d'avant la version 10 : ses résumés gardent leurs médailles. */
+const MEDAILLES_D_AVANT = { split: 1, mandat: 2, ronde: 1, titre: 3, run: 5 };
 
 /* Les rangs, au total des médailles gagnées à vie (jamais dépensées). */
 export const RANGS = [[0, 'Club de quartier'], [8, 'Académie'], [25, 'Équipe de ligue'], [50, 'Contendant'], [90, 'Puissance mondiale'], [150, 'Dynastie']];
 
 /*
- * LES DÉBLOCAGES : ce qu'ils posent au départ d'une run (`effet`), leur prix
- * en médailles, le rang qu'ils demandent, et le déblocage qui doit précéder.
+ * LE CONTRÔLE DU CLUB (Cap 82-0, V33 : un club pauvre qui grandit) : ce que tes médailles achètent, posé au départ de
+ * chaque année ; leur prix, le rang qu'ils demandent, celui qui doit précéder. Un déblocage d'avant la version 10 qui n'est
+ * plus ici rend ses médailles : il ne se compte plus à tes dépenses.
  */
 export const DEBLOCAGES = {
-  bourse: { ico: '🪙', nom: 'La bourse de départ', mot: '10 jetons de plus au départ de chaque run', prix: 6, rang: 0, effet: { jetons: 10 } },
-  bouchetrous: { ico: '🧰', nom: 'Des bouche-trous moins pires', mot: 'les bouche-trous de ton pack de départ sortent un cran plus haut', prix: 8, rang: 0, effet: { bouchetrous: 1 } },
-  coach: { ico: '🧑‍🏫', nom: 'Le coach d\'expérience', mot: 'ton coach commence la run au niveau 2', prix: 8, rang: 0, effet: { xp: 8 } },
-  cadeau: { ico: '🎁', nom: 'Le cadeau du proprio', mot: 'un adjoint de plus offert au premier split, un parmi trois', prix: 8, rang: 1, effet: { cadeau: 1 } },
-  classeur: { ico: '📒', nom: 'Une page de plus au classeur', mot: 'une case Pilier au départ de chaque run, tirée de ta collection', prix: 10, rang: 1, effet: { pilier: 1 } },
-  depisteur: { ico: '🔎', nom: 'Le dépisteur chevronné', mot: 'un agent libre de plus à chaque journée', prix: 12, rang: 2, effet: { offre: 1 } },
-  noyau: { ico: '🤝', nom: 'Le noyau', mot: 'une case de plus parmi ceux qui restent, entre deux splits', prix: 14, rang: 2, effet: { gardes: 1 } },
-  mecene: { ico: '💰', nom: 'Le mécène', mot: '15 jetons de plus au départ de chaque run', prix: 16, rang: 3, apres: 'bourse', effet: { jetons: 15 } },
-  etoile: { ico: '⭐', nom: 'La page des étoiles', mot: 'une case ★ Étoile au départ de chaque run, tirée de ta collection', prix: 18, rang: 3, apres: 'classeur', effet: { etoile: 1 } },
-  sursis: { ico: '🕊️', nom: 'Le proprio patient', mot: 'le premier mandat manqué d\'une run ne la finit pas', prix: 20, rang: 3, effet: { sursis: 1 } },
+  bourse: { ico: '🪙', nom: 'La bourse', mot: '15 jetons de plus au départ', prix: 6, rang: 0, effet: { jetons: 15 } },
+  budget1: { ico: '💼', nom: 'Un budget décent', mot: '2 points de plafond de plus', prix: 8, rang: 0, effet: { plafond: 2 } },
+  relance: { ico: '🎲', nom: 'Le téléphone du dépisteur', mot: 'une relance de plus au repêchage', prix: 8, rang: 0, effet: { relances: 1 } },
+  main: { ico: '🃏', nom: 'Le cahier du coach', mot: 'une carte de plus en main au début d\'un gros match', prix: 10, rang: 1, effet: { main: 1 } },
+  budget2: { ico: '💼', nom: 'Un vrai budget', mot: '2 points de plafond de plus', prix: 14, rang: 1, apres: 'budget1', effet: { plafond: 2 } },
+  classeur: { ico: '📒', nom: 'Un meilleur classeur', mot: 'moins de Remplaçants parmi tes six premiers', prix: 10, rang: 1, effet: { classeur: 1 } },
+  affiche: { ico: '📌', nom: 'Une affiche de plus', mot: 'trois affiches à poser par quart, au lieu de deux', prix: 14, rang: 2, effet: { affiche: 1 } },
+  depisteur: { ico: '🔎', nom: 'Le dépisteur chevronné', mot: 'les joueurs offerts sortent comme un quart plus tard', prix: 16, rang: 2, effet: { depisteur: 1 } },
+  piece: { ico: '🧑‍🏫', nom: 'Un adjoint de plus', mot: 'trois pièces de banc au départ, au lieu de deux', prix: 18, rang: 2, effet: { piece: 1 } },
+  offre: { ico: '🤝', nom: 'Un carnet d\'adresses', mot: 'quatre joueurs offerts après un gros match, au lieu de trois', prix: 20, rang: 3, effet: { offre: 1 } },
+  budget3: { ico: '💼', nom: 'Le budget d\'un grand', mot: '2 points de plafond de plus', prix: 24, rang: 3, apres: 'budget2', effet: { plafond: 2 } },
 };
 
 /*
- * LES EXIGENCES 🔺 (Cap 82-0, l'Ascension de Slay the Spire) : après un
- * premier titre, une run peut partir plus haut. Chaque cran ajoute sa
- * contrainte à celles d'avant, par une règle qui existe, et ses médailles
- * valent PRIME_EXIGENCE de plus par cran. Gagner au plus haut ouvre le suivant.
+ * LES EXIGENCES 🔺 : après un premier Mondial gagné, une année peut partir plus haut. Chaque cran ajoute sa contrainte à
+ * celles d'avant, et ses médailles valent PRIME_EXIGENCE de plus par cran. Gagner au plus haut ouvre le suivant.
  */
 export const EXIGENCES = [
-  { nom: 'Le proprio pressé', mot: 'chaque mandat monte d\'un cran : les trois premiers dès le premier split', effet: { mandat: 1 } },
-  { nom: 'La bourse serrée', mot: '10 jetons de moins au départ', effet: { jetons: -10 } },
-  { nom: 'Le plafond serré', mot: 'un point de moins sous le plafond', effet: { plafond: -1 } },
-  { nom: 'Le classeur mince', mot: 'une case de moins au classeur, la meilleure', effet: { cases: -1 } },
-  { nom: 'Le vestiaire mince', mot: 'un joueur de moins gardé entre deux splits', effet: { gardes: -1 } },
-  { nom: 'Les packs chers', mot: 'les packs coûtent un quart de plus', effet: { cherte: 0.25 } },
+  { nom: 'Le proprio pressé', mot: 'une victoire de plus à chaque quart, et une place plus haut', effet: { mandat: 1 } },
+  { nom: 'La ligue relevée', mot: 'des adversaires tirés plus haut, et plus forts dans les combats', effet: { ligue: 0.1, etapes: 0.03 } },
+  { nom: 'Le plafond serré', mot: 'trois points de moins sous le plafond', effet: { plafond: -3 } },
+  { nom: 'Le voyage', mot: 'un joueur au repos reprend un cran de fraîcheur au lieu de deux', effet: { repos: 1 } },
 ];
 export const PRIME_EXIGENCE = 0.25;
 
-/*
- * Ce que posent des déblocages et `exig` crans d'exigences, sommés : { jetons, xp, cadeau, offre,
- * gardes, sursis, mandat, plafond, cherte, bouchetrous, pilier, etoile, cases }. `xp`, l'expérience de
- * départ du coach-personnage ; `cadeau`, un adjoint de plus offert au premier split ; `bouchetrous`, le cran du pack de départ ; `pilier`, `etoile`, `cases`, les cases du
- * classeur (js/partie.js casesDe) ; `gardes`, celles de ceux qui restent.
- */
+/** Ce que posent des déblocages et `exig` crans d'exigences, sommés ; js/saison.js lit chaque clé. */
 export function effetDe(deb, exig = 0) {
-  const e = { jetons: 0, xp: 0, cadeau: 0, offre: 0, gardes: 0, sursis: 0, mandat: 0, plafond: 0, cherte: 0, bouchetrous: 0, pilier: 0, etoile: 0, cases: 0 };
+  const e = { jetons: 0, plafond: 0, relances: 0, main: 0, classeur: 0, affiche: 0, depisteur: 0, piece: 0, offre: 0, mandat: 0, ligue: 0, etapes: 0, repos: 0 };
   const sources = [...deb.filter(id => DEBLOCAGES[id]).map(id => DEBLOCAGES[id].effet), ...EXIGENCES.slice(0, exig).map(x => x.effet)];
   for (const src of sources) for (const [k, v] of Object.entries(src)) e[k] += v;
   return e;
@@ -106,23 +99,14 @@ const ARTICLES = { deb: DEBLOCAGES, club: CLUBS, couleur: COULEURS };
 const article = cle => { const [genre, id] = cle.split(':'); return ARTICLES[genre] && ARTICLES[genre][id] ? { genre, id, ...ARTICLES[genre][id] } : null; };
 
 /*
- * LES DEUX MODES (Cap 82-0 : le 82-0 et le Rogue). Le 18-0 : juste le repêchage à la roulette, le split d'un
- * coup, les séries partie par partie, aucune carte ni décision ; il compte à la collection, pas aux médailles.
- * Le Rogue : la run, qui part faible (le classeur, le pack de départ) et se bâtit.
+ * LES DEUX MODES À COLLECTION. La saison (l'id `rogue`, celui des résumés d'avant) : l'année, son DG et son coach. Le
+ * 18-0 : la roulette, puis le split d'un coup ; il compte à la collection, pas aux médailles.
  */
-export const MODES = { rogue: { nom: 'Le Rogue', mot: 'La run : un départ faible, le jour à jour, ton coach, le marché, les cartes ; le proprio fixe ton mandat, split après split.' },
-  dixhuit: { nom: 'Le 18-0', mot: 'Juste le repêchage : la roulette, ton cinq sous le plafond, puis le split d\'un coup et les séries partie par partie. Aucune carte, aucune décision.' } };
+export const MODES = { rogue: { nom: 'La saison', mot: 'Une année entière : le printemps, le MSI, l\'été, le Mondial. Dix joueurs sous un plafond, le banc de ton coach, et des gros matchs où tu joues tes cartes en pleine partie.' },
+  dixhuit: { nom: 'Le 18-0', mot: 'Juste le repêchage : la roulette, ton cinq sous le plafond, puis le split d\'un coup et les séries partie par partie.' } };
 export const modeDe = m => (MODES[m.mode] ? m.mode : 'rogue');
 
-export const nouveauMeta = () => ({ v: 1, parties: {}, achats: [], club: 'faille', couleur: 'faille', exig: 0, coach: 'agresseur', mode: 'rogue', vedette: null });
-
-/** Ton joueur de concession (la clé de sa carte) : choisi à la première run, il revient à chaque départ. */
-export const vedetteDe = m => m.vedette || null;
-export function choisirVedette(m, cle) {
-  if (m.vedette || typeof cle !== 'string' || cle.split('|').length !== 4) return false;
-  m.vedette = cle;
-  return true;
-}
+export const nouveauMeta = () => ({ v: 1, parties: {}, achats: [], club: 'faille', couleur: 'faille', exig: 0, coach: 'agresseur', mode: 'rogue' });
 
 /** Le club que portera la prochaine run : { nom, code, couleur }. */
 export function clubDe(m) {
@@ -140,14 +124,16 @@ export const possede = (m, genre, id) => (genre !== 'deb' && ARTICLES[genre][id]
 /* Les médailles d'une partie résumée, la prime de ses exigences comprise. */
 export function medaillesDeLaPartie(r) {
   if (r.mode === 'dixhuit') return 0;
-  const base = r.passes.reduce((s, p) => s + MEDAILLES.split + (p.rempli ? MEDAILLES.mandat : 0) + (p.rondes || 0) * MEDAILLES.ronde + (p.champion ? MEDAILLES.titre : 0), 0)
-    + (r.fin === 'gagnee' ? MEDAILLES.run : 0);
+  const M = MEDAILLES, A = MEDAILLES_D_AVANT;
+  const base = r.annee
+    ? r.passes.reduce((s, p) => s + p.demandes * M.demande + p.rondes * M.ronde + (p.champion ? { msi: M.msi, mondial: M.mondial }[p.etape] || M.titre : 0), 0) + (r.fin ? Math.floor((r.caisse || 0) / M.jetons) : 0)
+    : r.passes.reduce((s, p) => s + A.split + (p.rempli ? A.mandat : 0) + (p.rondes || 0) * A.ronde + (p.champion ? A.titre : 0), 0) + (r.fin === 'gagnee' ? A.run : 0);
   return Math.round(base * (1 + PRIME_EXIGENCE * (r.exig || 0)));
 }
 
 /** Le plus haut cran d'exigences ouvert : un de plus que le plus haut gagné ; aucun avant un premier titre. */
 export function exigenceMax(m) {
-  const gagnees = Object.values(m.parties).filter(r => r.fin === 'gagnee');
+  const gagnees = Object.values(m.parties).filter(r => r.annee && r.fin === 'gagnee');
   return gagnees.length ? Math.min(EXIGENCES.length, Math.max(...gagnees.map(r => r.exig || 0)) + 1) : 0;
 }
 
@@ -203,12 +189,12 @@ export function porter(m, genre, id) {
 
 /*
  * LE RÉSUMÉ D'UNE PARTIE (js/partie.js) : ce que le méta en garde. Ses
- * splits joués (leurs trophées, galons et records y sont déjà, gravés au
+ * étapes jouées (leurs trophées, galons et records y sont déjà, gravés au
  * bilan), sa fin, et les cartes passées chez toi.
  */
 export const resumeDe = (P, debut) => ({
-  graine: P.graine, debut, club: P.club, deb: P.deb, exig: P.exig, mode: P.mode, fin: P.run.fin, n: P.run.n,
-  passes: P.run.passes, cartes: P.cartes,
+  graine: P.graine, debut, club: P.club, deb: P.deb, exig: P.exig, mode: P.mode, fin: P.run.fin,
+  passes: P.run.passes, cartes: P.cartes, ...(P.mode === 'rogue' ? { annee: true, caisse: P.run.caisse || 0 } : {}),
 });
 
 /*
@@ -257,8 +243,8 @@ export function collectionDe(m) {
 
 /** Tes runs, de la plus récente à la plus ancienne : [{ pid, ...résumé, medailles }]. */
 export const runsDe = m => Object.entries(m.parties).map(([pid, r]) => ({ pid, ...r, medailles: medaillesDeLaPartie(r) })).sort((a, b) => b.debut - a.debut);
-/** Ta première run de Rogue : aucune n'a encore joué un split (son premier split laisse bâtir, js/gestion.js MANDAT_DE_LA_PREMIERE). */
-export const premiereRun = m => !runsDe(m).some(r => r.mode !== 'dixhuit' && r.passes.length);
+/** Ta première année : aucune n'est encore finie (3 ❤️ et une seule demande à tenir, js/saison.js). */
+export const premiereRun = m => !runsDe(m).some(r => r.annee && r.fin);
 
 /*
  * LE PANTHÉON : le meilleur de toutes tes runs, record par record

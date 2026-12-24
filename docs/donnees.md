@@ -29,7 +29,7 @@ La **classe** de chaque champion (Tank, Combattant, Mage, Assassin, Tireur, Sout
 - **Logos** : la table `Teams` (248 sur 281 équipes des Mondiaux).
 - **Le serveur d'images** de Leaguepedia rend 404 à une page d'un autre site (le référent est vérifié). On ne contourne pas ça : `scripts/images.mjs` copie chaque image une fois, à la taille de la carte, dans `img/lp/`. Ce dossier n'est pas dans le dépôt (18 Mo pour les seuls Mondiaux) : l'Action « Publier » le remplit au déploiement et le garde en cache.
 - **Les licences** : les photos de Leaguepedia ont chacune la leur, souvent des photos de Riot Games ou des ligues. Elles servent ici à un jeu de fan gratuit, avec l'attribution au pied de la page ; une photo qu'un ayant droit demande de retirer se retire.
-- **Champions** : Data Dragon (l'icône carrée, l'illustration au fond de la carte), permis par la politique « fan content » de Riot.
+- **Champions** : Data Dragon (l'icône carrée, l'illustration au fond de la carte), servis par Riot. Ce que sa politique en dit : la section suivante.
 
 ### Oracle's Elixir (2014 →, pas encore branché)
 
@@ -84,3 +84,13 @@ Un joueur de peu de parties tire vers la moyenne (z × pj / (pj + 3)), une parti
 `matchs` : une ligne par partie, chaque nombre du côté bleu puis du rouge, null quand Leaguepedia ne le mesure pas (de 2011 à 2013 : ni éliminations d'équipe, ni or, ni tours). Le côté bleu est `Team1` chez Leaguepedia. Le moteur s'y mesure (MOTEUR.md).
 
 `r` : haut, jungle, milieu, bas, soutien. `eqK`, `eqOr`, `eqDeg` : les totaux de son équipe dans ses parties (la part d'un joueur s'y mesure). `v`/`d` : parties gagnées et perdues.
+
+## La politique de Riot, relue le 24 décembre 2026
+
+Deux pages : *Legal Jibber Jabber* (riotgames.com/en/legal, août 2018), pour les projets de fans, et les *Policies* du portail des développeurs (developer.riotgames.com, 29 mai 2025), pour les produits.
+
+- « We prohibit the use of our IP in games and apps. » (*Legal Jibber Jabber*, section 3) ; elle nomme l'apparence des personnages, leurs capacités, les cartes, les icônes, les objets.
+- « Do not create or develop games utilizing Riot's Intellectual Property (IP) » (*Policies*).
+- Aucune des deux n'excepte un jeu gratuit. La licence des projets de fans, non commerciale, se révoque en tout temps.
+
+Faille est un jeu, et il montre des noms et des images de champions. Il est donc exposé depuis son premier jour ; **Sur la Faille**, où ces champions se battent sur une carte, l'est davantage. La carte, les sons et les règles sont à nous, le jeu est gratuit et la mention légale est au pied de la page : ça ne lève pas l'interdit. **Tranché par JP** (24 déc. 2026) : on garde tel quel, en connaissant le risque ; si Riot demande de retirer le jeu, il se retire.

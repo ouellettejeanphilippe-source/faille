@@ -37,7 +37,7 @@ export const BASES = [[7, 93], [93, 7]];
 /* Les tours d'un camp sur une ligne, de l'extérieure à celle de l'inhibiteur (u : la part du chemin depuis la base bleue). */
 const U_TOURS = [0.31, 0.21, 0.13];
 const U_INHIB = 0.075;
-const NEXUS = [[[13, 82], [18, 87]], [[82, 13], [87, 18]]];
+export const NEXUS = [[[13, 82], [18, 87]], [[82, 13], [87, 18]]];
 /* Les coins de la jungle et de la rivière où un combat sans objectif se passe. */
 const COINS = [['dans la rivière', [42, 42]], ['dans la rivière', [58, 58]], ['dans la jungle bleue', [30, 63]], ['dans la jungle bleue', [40, 74]], ['dans la jungle rouge', [70, 37]], ['dans la jungle rouge', [60, 26]], ['au milieu', [50, 50]]];
 const OU = { haut: 'au haut', milieu: 'au milieu', bas: 'au bas' };
@@ -63,7 +63,7 @@ export const MURS = [...MURS_BLEU, ...MURS_BLEU.map(m => m.map(miroir))];
 const FENETRE = 1;   // deux éliminations à plus d'une minute l'une de l'autre ne font pas le même combat
 
 /** Un point sur une ligne, à la part `u` de son chemin depuis la base bleue. */
-function pointSur(ligne, u) {
+export function pointSur(ligne, u) {
   const pts = TRACES[ligne];
   const segs = pts.slice(1).map((p, i) => [pts[i], p, Math.hypot(p[0] - pts[i][0], p[1] - pts[i][1])]);
   let reste = u * segs.reduce((s, x) => s + x[2], 0);
@@ -74,7 +74,7 @@ function pointSur(ligne, u) {
   return pts[pts.length - 1];
 }
 /** Où se dresse une tour : son camp (0 bleu), sa ligne, son rang (0 l'extérieure, 2 celle de l'inhibiteur). */
-const tourEn = (camp, ligne, k) => pointSur(ligne, camp ? 1 - U_TOURS[k] : U_TOURS[k]);
+export const tourEn = (camp, ligne, k) => pointSur(ligne, camp ? 1 - U_TOURS[k] : U_TOURS[k]);
 const inhibEn = (camp, ligne) => pointSur(ligne, camp ? 1 - U_INHIB : U_INHIB);
 
 /* Le type d'un dragon, en une icône (le pointage du direct, le sommaire) : les quatre élémentaires, Hextech, Chimtech, l'ancestral. */
